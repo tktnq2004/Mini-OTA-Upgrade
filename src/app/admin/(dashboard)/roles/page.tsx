@@ -88,6 +88,8 @@ export default function RolesPage() {
     // null = form đang ở chế độ "Tạo role mới"; có giá trị = đang sửa quyền
     // của role đó (tái dùng cùng 1 form thay vì tạo form riêng cho Sửa).
     const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
+    // Thông báo ngắn sau khi chép quyền từ role khác (để biết form vừa bị thay bộ quyền).
+    const [copyNotice, setCopyNotice] = useState("");
     const formRef = useRef<HTMLFormElement>(null);
 
     const load = () => {
@@ -106,6 +108,31 @@ export default function RolesPage() {
         setEditingRoleId(null);
         setForm(EMPTY_FORM);
         setFormError("");
+        setCopyNotice("");
+    };
+
+    // Chép bộ quyền của một role có sẵn vào form (thay toàn bộ quyền đang chọn) —
+    // tạo role mới giống role cũ mà không phải tick lại từng quyền.
+    const copyPermissionsFrom = (sourceId: number) => {
+        const source = roles.find((r) => r.id === sourceId);
+        if (!source) return;
+        setForm((prev) => ({ ...prev, permissionIds: source.permissions.map((p) => p.id) }));
+        setCopyNotice(`Đã chép ${source.permissions.length} quyền từ ${source.roleName}`);
+    };
+
+    // "Nhân bản" từ bảng: mở form Tạo role mới, điền sẵn quyền + level + mô tả của role
+    // nguồn; chỉ cần đặt tên mới rồi Tạo.
+    const startDuplicate = (role: Role) => {
+        setEditingRoleId(null);
+        setForm({
+            roleName: "",
+            description: role.description ?? "",
+            level: role.level,
+            permissionIds: role.permissions.map((p) => p.id),
+        });
+        setFormError("");
+        setCopyNotice(`Đã chép ${role.permissions.length} quyền từ ${role.roleName} — đặt tên cho role mới rồi bấm Tạo role`);
+        formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
     const startEditPermissions = (role: Role) => {
@@ -117,6 +144,7 @@ export default function RolesPage() {
             permissionIds: role.permissions.map((p) => p.id),
         });
         setFormError("");
+        setCopyNotice("");
         // Form nằm ở đầu trang, bảng role ở dưới — cuộn lên để thấy form vừa
         // đổi sang nội dung của role được chọn.
         formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -219,11 +247,39 @@ export default function RolesPage() {
                             />
                         </div>
                         <div className={`${controls.field} ${styles.formGridFull}`}>
-                            <label className={controls.label}>Quyền</label>
+                            <div className={styles.copyRow}>
+                                <label className={controls.label}>
+                                    Quyền <span className={styles.copyCount}>({form.permissionIds.length} đã chọn)</span>
+                                </label>
+                                <select
+                                    className={`${controls.select} ${styles.copySelect}`}
+                                    value=""
+                                    aria-label="Chép quyền từ role có sẵn"
+                                    onChange={(e) => e.target.value && copyPermissionsFrom(Number(e.target.value))}
+                                    disabled={roles.length === 0}
+                                >
+                                    <option value="">Chép quyền từ role…</option>
+                                    {roles
+                                        .filter((r) => r.id !== editingRoleId)
+                                        .map((r) => (
+                                            <option key={r.id} value={r.id}>
+                                                {r.roleName} ({r.permissions.length} quyền)
+                                            </option>
+                                        ))}
+                                </select>
+                            </div>
+                            {copyNotice && (
+                                <p className={styles.copyNotice} role="status">
+                                    {copyNotice}
+                                </p>
+                            )}
                             <PermissionCheckboxGrid
                                 catalog={permissionCatalog}
                                 selectedIds={form.permissionIds}
-                                onChange={(permissionIds) => setForm({ ...form, permissionIds })}
+                                onChange={(permissionIds) => {
+                                    setForm({ ...form, permissionIds });
+                                    setCopyNotice("");
+                                }}
                             />
                         </div>
                     </div>
@@ -277,6 +333,14 @@ export default function RolesPage() {
                                             <div className={styles.rowActions}>
                                                 <button type="button" className={styles.linkButton} onClick={() => startEditPermissions(r)}>
                                                     Sửa quyền
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className={styles.linkButton}
+                                                    onClick={() => startDuplicate(r)}
+                                                    title="Tạo role mới với bộ quyền giống role này"
+                                                >
+                                                    Nhân bản
                                                 </button>
                                                 <button type="button" className={styles.linkButtonDanger} onClick={() => handleDelete(r.id)}>
                                                     Xoá
