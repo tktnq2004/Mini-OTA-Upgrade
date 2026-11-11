@@ -8,11 +8,12 @@ import {
 } from "@/lib/auth/session";
 import { BACKEND_TIMEOUT_MS, backendUnavailable } from "@/lib/api/backendProxy";
 
-// Xác minh OTP khách vãng lai. Backend (docs/GUEST_BOOKING_API.md) tìm user
-// theo email — chưa có thì tạo user GUEST từ fullName/phone — rồi trả
-// access_token + set cookie refresh y hệt /auth/login-mail, nên route này gần
-// như bản sao của .../auth/login-mail/route.ts. Từ đây khách có phiên thật,
-// mọi API booking đi qua proxy /api/account như user đã đăng nhập.
+// Xác minh OTP khách vãng lai -> POST /auth/guest/verify-otp (AuthController).
+// Backend tìm user theo email — chưa có thì tạo user từ fullName/phone (đều
+// bắt buộc, ReqGuestVerifyOtpDTO) — rồi trả access_token + set cookie refresh
+// y hệt /auth/login-mail, nên route này gần như bản sao của
+// .../auth/login-mail/route.ts. Từ đây khách có phiên thật, mọi API booking đi
+// qua proxy /api/account như user đã đăng nhập.
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body?.email || !body?.otp) {
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
 
   let backendRes: Response;
   try {
-    backendRes = await fetch(`${getApiBaseUrl()}/auth/guest/verify`, {
+    backendRes = await fetch(`${getApiBaseUrl()}/auth/guest/verify-otp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: body.email, otp: body.otp, fullName: body.fullName, phone: body.phone }),
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
       signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     });
   } catch (err) {
-    return backendUnavailable(err, "POST auth/guest/verify");
+    return backendUnavailable(err, "POST auth/guest/verify-otp");
   }
 
   const envelope = await backendRes.json().catch(() => null);

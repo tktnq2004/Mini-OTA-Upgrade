@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
-import { Map as MapLibreMap, type GeoJSONSource, type MapLayerMouseEvent, type MapLibreEvent, type Popup } from "maplibre-gl";
+import { Map as MapLibreMap, type GeoJSONSource, type MapLibreEvent, type Popup } from "maplibre-gl";
 import { createRoot, type Root } from "react-dom/client";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Feature, FeatureCollection, Point } from "geojson";
@@ -13,7 +13,7 @@ import { formatCompactVnd } from "@/lib/format";
 import HotelPopupCard from "../_components/HotelPopupCard";
 import { ensureHotelMarkerIcons, hotelMarkerIconId } from "../_components/HotelMarkerBadge";
 import { computePopupOffset, pickPopupAnchor } from "../_components/popupAnchor";
-import { spiderfyFeatures } from "../_components/spiderfy";
+import { SPIDERFY_MIN_ZOOM, spiderfyFeatures } from "../_components/spiderfy";
 import { MAPTILER_STYLE_URL, PROVINCE_ZOOM, VIETNAM_CENTER, VIETNAM_ZOOM } from "../_lib/mapConstants";
 
 // Marker là 1 GeoJSON source + đúng 1 style layer "symbol", vẽ bằng các ảnh
@@ -24,12 +24,28 @@ import { MAPTILER_STYLE_URL, PROVINCE_ZOOM, VIETNAM_CENTER, VIETNAM_ZOOM } from 
 // đè đúng thứ tự).
 //
 // Không dùng maplibregl.Marker DOM — bấm vào mở popup neo cạnh marker
-// (maplibregl.Popup, giống bản gốc). Đã thử clustering (gộp cụm có số đếm
-// kiểu Google Maps) nhưng theo yêu cầu bỏ lại — hiện KHÔNG gom nhóm, mọi
-// hotel luôn hiện riêng lẻ, cho phép đè lên nhau về hình ảnh (icon-allow-
-// overlap: true).
+// (maplibregl.Popup, giống bản gốc).
+//
+// Gom khi thu nhỏ bằng chính cơ chế va chạm (collision) của MapLibre, kiểu
+// Airbnb — KHÔNG dùng cluster bong bóng số (đã thử và bỏ theo yêu cầu):
+//  - Lớp marker giá đặt icon-allow-overlap: false -> marker nào đè lên marker
+//    đã đặt trước thì MapLibre tự không vẽ. Thứ tự ưu tiên theo
+//    symbol-sort-key (giá thấp đặt trước; hotel chưa có giá đặt sau cùng).
+//  - Lớp chấm (DOT_LAYER) vẽ MỌI hotel; chấm của hotel đang hiện marker giá
+//    được ẩn qua feature-state "placed" (xem syncDots), nên chỉ những hotel bị
+//    né mới còn chấm. Không mất hotel nào: bấm chấm cũng mở popup.
+//  - Từ SPIDERFY_MIN_ZOOM trở lên các marker sát nhau đã được tách vòng
+//    (spiderfy) nên cho phép đè lại để hiện đủ mọi marker giá.
 const SOURCE_ID = "hotels";
 const BUTTON_LAYER_ID = "hotels-button";
+const DOT_LAYER_ID = "hotels-dot";
+// Hotel chưa có giá xếp sau mọi hotel có giá khi tranh chỗ.
+const NO_PRICE_SORT_KEY = Number.MAX_SAFE_INTEGER;
+// Bấm trúng chấm nhỏ khó trên cảm ứng — nới vùng bấm ra mỗi phía bấy nhiêu px.
+const DOT_HIT_PX = 8;
+
+// Ở zoom gần (đã spiderfy) cho đè để hiện đủ; zoom xa thì để MapLibre né chồng.
+const allowOverlapAt = (zoom: number) => zoom >= SPIDERFY_MIN_ZOOM;
 
 function hotelLabel(hotel: Hotel, noPriceLabel: string): string {
     return hotel.averagePrice != null ? formatCompactVnd(hotel.averagePrice) : noPriceLabel;
@@ -38,6 +54,8 @@ function hotelLabel(hotel: Hotel, noPriceLabel: string): string {
 interface HotelMarkerProperties {
     id: number;
     iconId: string;
+    // symbol-sort-key: nhỏ hơn = được đặt trước khi các marker tranh chỗ.
+    priority: number;
 }
 
 // Toạ độ THẬT của từng hotel — chưa tách marker chồng nhau (xem
@@ -47,7 +65,11 @@ function hotelsToFeatures(hotels: Hotel[], noPriceLabel: string): Feature<Point,
         type: "Feature",
         id: hotel.id,
         geometry: { type: "Point", coordinates: [Number(hotel.longitude), Number(hotel.latitude)] },
-        properties: { id: hotel.id, iconId: hotelMarkerIconId(hotelLabel(hotel, noPriceLabel)) },
+        properties: {
+            id: hotel.id,
+            iconId: hotelMarkerIconId(hotelLabel(hotel, noPriceLabel)),
+            priority: hotel.averagePrice ?? NO_PRICE_SORT_KEY,
+        },
     }));
 }
 
@@ -204,6 +226,26 @@ export function useMapInstance({
                 data: computeMarkerData(map, hotelsRef.current, noPriceLabelRef.current),
             });
 
+            // Chấm của MỌI hotel, nằm dưới marker giá. Màu cố định (bản đồ
+            // luôn sáng, không đổi theo theme trang) — cùng xanh ghim của web.
+            map.addLayer({
+                id: DOT_LAYER_ID,
+                type: "circle",
+                source: SOURCE_ID,
+                paint: {
+                    "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3.5, 14, 5],
+                    "circle-color": "#2563eb",
+                    "circle-stroke-color": "#ffffff",
+                    "circle-stroke-width": 1.5,
+                    // Hotel đang hiện marker giá thì ẩn chấm (syncDots ghi state).
+                    "circle-opacity": ["case", ["boolean", ["feature-state", "placed"], false], 0, 1],
+                    "circle-stroke-opacity": ["case", ["boolean", ["feature-state", "placed"], false], 0, 1],
+                    "circle-opacity-transition": { duration: 150 },
+                    "circle-stroke-opacity-transition": { duration: 150 },
+                },
+            });
+
+            const overlap = allowOverlapAt(map.getZoom());
             map.addLayer({
                 id: BUTTON_LAYER_ID,
                 type: "symbol",
@@ -214,28 +256,64 @@ export function useMapInstance({
                     "icon-image": ["get", "iconId"],
                     // Đuôi nhọn (đáy ảnh) chạm đúng toạ độ hotel.
                     "icon-anchor": "bottom",
-                    // Cho phép đè lên nhau, không tự ẩn/gom bất kỳ hotel nào —
-                    // luôn hiện ĐỦ mọi hotel như yêu cầu.
-                    "icon-allow-overlap": true,
-                    "icon-ignore-placement": true,
+                    // Zoom xa: né chồng (marker đè lên marker đã đặt thì ẩn,
+                    // còn lại chấm). Zoom gần: đã spiderfy, cho hiện đủ.
+                    "icon-allow-overlap": overlap,
+                    "icon-ignore-placement": overlap,
+                    "icon-padding": 3,
+                    "symbol-sort-key": ["get", "priority"],
                 },
             });
 
-            map.on("click", BUTTON_LAYER_ID, (e: MapLayerMouseEvent) => {
-                const feature = e.features?.[0];
+            // Một handler cho cả 2 lớp: ưu tiên marker giá, không trúng mới
+            // xét chấm (chấm ẩn dưới marker giá vẫn bắt được click nếu nghe
+            // riêng từng lớp -> mở nhầm hotel khác).
+            map.on("click", (e) => {
+                const pill = map.queryRenderedFeatures(e.point, { layers: [BUTTON_LAYER_ID] })[0];
+                const box: [[number, number], [number, number]] = [
+                    [e.point.x - DOT_HIT_PX, e.point.y - DOT_HIT_PX],
+                    [e.point.x + DOT_HIT_PX, e.point.y + DOT_HIT_PX],
+                ];
+                const dot = pill
+                    ? undefined
+                    : map
+                          .queryRenderedFeatures(box, { layers: [DOT_LAYER_ID] })
+                          .find((f) => !map.getFeatureState({ source: SOURCE_ID, id: f.id }).placed);
+                const feature = pill ?? dot;
                 if (!feature || feature.geometry.type !== "Point") return;
                 const hotelId = feature.properties?.id as number | undefined;
                 const hotel = hotelsRef.current.find((h) => h.id === hotelId);
                 if (!hotel) return;
                 openPopupFor(hotel, feature.geometry.coordinates as [number, number]);
             });
-            map.on("mouseenter", BUTTON_LAYER_ID, () => {
-                map.getCanvas().style.cursor = "pointer";
-            });
-            map.on("mouseleave", BUTTON_LAYER_ID, () => {
-                map.getCanvas().style.cursor = "";
-            });
+            for (const layer of [BUTTON_LAYER_ID, DOT_LAYER_ID]) {
+                map.on("mouseenter", layer, () => {
+                    map.getCanvas().style.cursor = "pointer";
+                });
+                map.on("mouseleave", layer, () => {
+                    map.getCanvas().style.cursor = "";
+                });
+            }
         });
+
+        // Sau mỗi lần MapLibre đặt xong nhãn (idle): hotel nào đang hiện marker
+        // giá thì ẩn chấm của nó. queryRenderedFeatures trên lớp symbol chỉ trả
+        // về những marker THỰC SỰ được vẽ (không gồm marker bị né). Chỉ ghi
+        // state khi đổi — setFeatureState gây vẽ lại, ghi mù sẽ thành vòng lặp
+        // idle -> vẽ -> idle.
+        const placedState = new Map<number, boolean>();
+        const syncDots = () => {
+            if (!map.getLayer(BUTTON_LAYER_ID)) return;
+            const placed = new Set(map.queryRenderedFeatures({ layers: [BUTTON_LAYER_ID] }).map((f) => f.id as number));
+            for (const feature of lastFeaturesRef.current) {
+                const id = feature.properties.id;
+                const next = placed.has(id);
+                if (placedState.get(id) === next) continue;
+                placedState.set(id, next);
+                map.setFeatureState({ source: SOURCE_ID, id }, { placed: next });
+            }
+        };
+        map.on("idle", syncDots);
 
         // Chỉ chuyển sang lọc-theo-khung-nhìn khi CHÍNH người dùng kéo/zoom
         // (có originalEvent) — flyTo gọi từ code (chọn tỉnh, tìm quanh đây)
@@ -259,6 +337,13 @@ export function useMapInstance({
         const handleZoomEnd = () => {
             const source = map.getSource(SOURCE_ID) as GeoJSONSource | undefined;
             source?.setData(computeMarkerData(map, hotelsRef.current, noPriceLabelRef.current));
+            if (map.getLayer(BUTTON_LAYER_ID)) {
+                const overlap = allowOverlapAt(map.getZoom());
+                if (map.getLayoutProperty(BUTTON_LAYER_ID, "icon-allow-overlap") !== overlap) {
+                    map.setLayoutProperty(BUTTON_LAYER_ID, "icon-allow-overlap", overlap);
+                    map.setLayoutProperty(BUTTON_LAYER_ID, "icon-ignore-placement", overlap);
+                }
+            }
         };
         map.on("zoomend", handleZoomEnd);
 
@@ -267,6 +352,7 @@ export function useMapInstance({
         return () => {
             map.off("moveend", handleMoveEnd);
             map.off("zoomend", handleZoomEnd);
+            map.off("idle", syncDots);
             disposeOpenPopup(openPopupRef.current);
             openPopupRef.current = null;
             map.remove();
