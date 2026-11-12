@@ -407,6 +407,13 @@
     "panorama.close": "Đóng",
     "panorama.return": "Quay lại",
     "panorama.viewerTitle": "Xem Panorama 360°",
+    "panorama.areas": "Khu vực",
+    "panorama.commonAreas": "Khu chung",
+    "panorama.exitRoom": "Ra hành lang",
+    "panorama.bookRoom": "Xem & đặt phòng",
+    "panorama.perNight": "{price} / đêm",
+    "panorama.enterRoom": "Bấm để vào xem phòng",
+    "panorama.hint": "Bấm mũi tên hoặc bấm lên sàn để đi · Bấm điểm tròn để xem, vào phòng hay lên tầng",
 
     "account.title": "Hồ sơ của tôi",
     "account.subtitle": "Xem và cập nhật thông tin tài khoản",

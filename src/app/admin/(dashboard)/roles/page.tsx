@@ -120,16 +120,11 @@ export default function RolesPage() {
         setCopyNotice(`Đã chép ${source.permissions.length} quyền từ ${source.roleName}`);
     };
 
-    // "Nhân bản" từ bảng: mở form Tạo role mới, điền sẵn quyền + level + mô tả của role
-    // nguồn; chỉ cần đặt tên mới rồi Tạo.
+    // "Copy" từ bảng: mở form Tạo role mới, chỉ điền sẵn bộ quyền của role nguồn (tên,
+    // level, mô tả để trống/mặc định như role mới bình thường).
     const startDuplicate = (role: Role) => {
         setEditingRoleId(null);
-        setForm({
-            roleName: "",
-            description: role.description ?? "",
-            level: role.level,
-            permissionIds: role.permissions.map((p) => p.id),
-        });
+        setForm({ ...EMPTY_FORM, permissionIds: role.permissions.map((p) => p.id) });
         setFormError("");
         setCopyNotice(`Đã chép ${role.permissions.length} quyền từ ${role.roleName} — đặt tên cho role mới rồi bấm Tạo role`);
         formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -340,7 +335,7 @@ export default function RolesPage() {
                                                     onClick={() => startDuplicate(r)}
                                                     title="Tạo role mới với bộ quyền giống role này"
                                                 >
-                                                    Nhân bản
+                                                    Copy
                                                 </button>
                                                 <button type="button" className={styles.linkButtonDanger} onClick={() => handleDelete(r.id)}>
                                                     Xoá

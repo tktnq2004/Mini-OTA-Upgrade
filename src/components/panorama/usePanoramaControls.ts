@@ -51,7 +51,7 @@ export function usePanoramaControls(containerRef: React.RefObject<HTMLElement | 
             // của đúng vấn đề mà bản React Native đã gặp và giải quyết bằng
             // onStartShouldSetPanResponder: () => false (nhường quyền xử lý tap
             // cho con trước, PanResponder chỉ giành lại khi có chuyển động thật).
-            if ((e.target as HTMLElement).closest("button")) return;
+            if ((e.target as HTMLElement).closest("button, a, [data-overlay-ui]")) return;
 
             el.setPointerCapture(e.pointerId);
             pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });

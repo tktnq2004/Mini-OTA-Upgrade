@@ -360,6 +360,7 @@ export default function RoomDetailView({ hotel, room, thumbnail, tour, roomThumb
                     tour={panoramaTour}
                     hotelName={hotel.name}
                     initialSceneId={initialSceneId}
+                    rooms={hotel.rooms}
                     onClose={() => setShowPanorama(false)}
                 />
             )}

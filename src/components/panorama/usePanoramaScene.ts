@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { usePanoramaControls } from "./usePanoramaControls";
 import { projectHotspots } from "./projectHotspot";
-import { layoutNavArrows, type NavArrowSlot } from "@/lib/tour/navArrow";
 import type { HotspotItem, PanoramaView, ProjectedHotspot } from "./types";
 
 const SPHERE_RADIUS = 500;
@@ -14,8 +13,6 @@ interface UsePanoramaSceneParams {
     hotspots: HotspotItem[];
     /** Góc nhìn lúc mở ảnh (giữ hướng khi đổi cảnh); bỏ trống = yaw 0. */
     initialView?: PanoramaView;
-    /** Vòng tròn chuyển cảnh chạy quanh vành dưới chân người xem, mũi tên xoay về đích. */
-    navArrows?: boolean;
 }
 
 // Port của usePanoramaScene.ts (bản React Native, dùng expo-gl + expo-three)
@@ -27,7 +24,7 @@ interface UsePanoramaSceneParams {
 // Toàn bộ scene được dựng lại từ đầu mỗi khi imageUrl đổi (thay vì chỉ đổi
 // texture) — giữ đúng chiến lược "remount sạch" của bản gốc, tránh các lỗi
 // tinh vi khi hoán texture trên renderer đang chạy.
-export function usePanoramaScene({ imageUrl, hotspots, initialView, navArrows }: UsePanoramaSceneParams) {
+export function usePanoramaScene({ imageUrl, hotspots, initialView }: UsePanoramaSceneParams) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const { lonRef, latRef, fovRef } = usePanoramaControls(containerRef, initialView);
 
@@ -40,13 +37,9 @@ export function usePanoramaScene({ imageUrl, hotspots, initialView, navArrows }:
     // khi đổi ẢNH (remount scene), không phải mỗi khi mảng hotspots đổi
     // reference (vd. do component cha re-render vì lý do khác).
     const hotspotsRef = useRef(hotspots);
-    const arrowsRef = useRef<Map<string, NavArrowSlot> | null>(null);
     useEffect(() => {
         hotspotsRef.current = hotspots;
-        arrowsRef.current = navArrows
-            ? layoutNavArrows(hotspots.filter((hs) => hs.type === "NAVIGATION"))
-            : null;
-    }, [hotspots, navArrows]);
+    }, [hotspots]);
 
     useEffect(() => {
         const container = containerRef.current;
@@ -149,8 +142,7 @@ export function usePanoramaScene({ imageUrl, hotspots, initialView, navArrows }:
                         camera,
                         hotspotsRef.current,
                         container.clientWidth,
-                        container.clientHeight,
-                        arrowsRef.current
+                        container.clientHeight
                     )
                 );
             }

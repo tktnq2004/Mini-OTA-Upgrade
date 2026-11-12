@@ -315,6 +315,7 @@ export default function HotelDetail({ hotel, coverImage, roomThumbnails, tour }:
                     tour={panoramaTour}
                     hotelName={hotel.name}
                     initialSceneId={initialSceneId}
+                    rooms={hotel.rooms}
                     onClose={() => setShowPanorama(false)}
                 />
             )}

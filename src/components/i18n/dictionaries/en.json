@@ -407,6 +407,13 @@
     "panorama.close": "Close",
     "panorama.return": "Return",
     "panorama.viewerTitle": "360° panorama viewer",
+    "panorama.areas": "Areas",
+    "panorama.commonAreas": "Common areas",
+    "panorama.exitRoom": "Back to hallway",
+    "panorama.bookRoom": "View & book",
+    "panorama.perNight": "{price} / night",
+    "panorama.enterRoom": "Click to look inside",
+    "panorama.hint": "Click an arrow or the floor to walk · Click a dot to look, enter a room or change floor",
 
     "account.title": "My profile",
     "account.subtitle": "View and update your account information",

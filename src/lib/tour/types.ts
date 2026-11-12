@@ -1,6 +1,9 @@
 
 export type HotspotType = "NAVIGATION" | "INFO";
 
+/** Cách viewer vẽ hotspot NAVIGATION, tự suy ra từ chỗ đặt (xem lib/tour/navKind.ts) — không lưu. */
+export type NavKind = "WALK" | "DOOR" | "EXIT" | "LINK";
+
 export interface TourHotspot {
   id: string;
   type: HotspotType;

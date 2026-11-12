@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { ProjectedHotspot } from "./types";
 import styles from "./HotspotOverlay.module.css";
 
@@ -45,9 +46,38 @@ export function usePeek(hotspot: ProjectedHotspot) {
     };
 }
 
+// Thẻ của biển cửa phòng: ảnh trong phòng + tên, hạng, giá, gợi ý bấm để vào.
+export function RoomPeekCard({ hotspot }: { hotspot: ProjectedHotspot }) {
+    const { t } = useLanguage();
+    return (
+        <div className={styles.roomPeek}>
+            <div className={styles.roomPeekImage}>
+                <PeekHalves hotspot={hotspot} />
+            </div>
+            <div className={styles.roomPeekBody}>
+                <span className={styles.roomPeekName}>{hotspot.previewLabel ?? hotspot.name}</span>
+                {[hotspot.plateSubtitle, hotspot.previewMeta].filter(Boolean).length > 0 && (
+                    <span className={styles.roomPeekMeta}>
+                        {[hotspot.plateSubtitle, hotspot.previewMeta].filter(Boolean).join(" · ")}
+                    </span>
+                )}
+                <span className={styles.roomPeekHint}>{t("panorama.enterRoom")}</span>
+            </div>
+        </div>
+    );
+}
+
 export function PeekCard({ hotspot }: { hotspot: ProjectedHotspot }) {
     return (
         <div className={styles.peekCard}>
+            <PeekHalves hotspot={hotspot} />
+        </div>
+    );
+}
+
+function PeekHalves({ hotspot }: { hotspot: ProjectedHotspot }) {
+    return (
+        <>
             {/* Viewer mở mọi cảnh ở yaw 0 = mép ảnh equirect: ghép 2 mép ảnh để thẻ
                 xem trước đúng hướng khách sẽ thấy khi vào cảnh đó. crossOrigin: bấm
                 hotspot thì three.js nạp lại đúng ảnh này bằng CORS (xem ImageWithFallback). */}
@@ -67,6 +97,6 @@ export function PeekCard({ hotspot }: { hotspot: ProjectedHotspot }) {
                 fallbackClassName={styles.peekImageFallback}
                 fallback={null}
             />
-        </div>
+        </>
     );
 }

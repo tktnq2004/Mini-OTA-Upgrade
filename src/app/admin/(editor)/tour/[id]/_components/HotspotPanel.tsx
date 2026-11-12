@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRightIcon, ArrowsLeftRightIcon, CopyIcon, CrosshairIcon, InfoIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import controls from "@/styles/controls.module.css";
 import { normalizeYaw } from "@/lib/tour/geometry";
+import { FLOOR_PITCH, resolveNavKind } from "@/lib/tour/navKind";
 import type { TourScene } from "@/lib/tour/types";
 import type { HotspotDraft } from "../_lib/draft";
 import LangTabs, { type Lang } from "./LangTabs";
@@ -71,7 +72,7 @@ export default function HotspotPanel({
               onClick={() => onSelect(d.key)}
             >
               <span className={styles.typeIcon}>
-                {d.type === "NAVIGATION" ? <ArrowRightIcon size={13} weight="bold" /> : <InfoIcon size={13} weight="bold" />}
+                {d.type === "INFO" ? <InfoIcon size={13} weight="bold" /> : <ArrowRightIcon size={13} weight="bold" />}
               </span>
               <span className={styles.hotspotLabel}>
                 {d.nameVi || <em style={{ color: "var(--color-text-faint)" }}>(chưa đặt tên) #{i + 1}</em>}
@@ -123,7 +124,7 @@ export default function HotspotPanel({
             />
           </div>
 
-          {selected.type === "NAVIGATION" ? (
+          {selected.type === "NAVIGATION" && (
             <div className={controls.field}>
               <label className={controls.label}>Đi tới panorama *</label>
               <select
@@ -150,7 +151,13 @@ export default function HotspotPanel({
                 )}
               </select>
             </div>
-          ) : (
+          )}
+
+          {selected.type === "NAVIGATION" && (
+            <NavKindHint draft={selected} currentScene={currentScene} target={sceneById.get(selected.targetSceneId ?? "")} />
+          )}
+
+          {selected.type === "INFO" && (
             <div className={controls.field}>
               <label className={controls.label}>{lang === "vi" ? "Mô tả (VI)" : "Mô tả (EN)"}</label>
               <textarea
@@ -227,4 +234,20 @@ export default function HotspotPanel({
       )}
     </div>
   );
+}
+
+// Khách sẽ thấy hotspot chuyển cảnh này thế nào — suy ra từ chỗ đặt, admin không phải chọn
+// (docs/TOUR_360_NAVIGATION.md): đặt trên sàn = mũi tên đi bộ; đặt ở cửa/tường = điểm bấm có nhãn.
+function NavKindHint({ draft, currentScene, target }: { draft: HotspotDraft; currentScene: TourScene; target: TourScene | undefined }) {
+  if (!target) return null;
+  const kind = resolveNavKind(currentScene, target, draft.pitch);
+  const text =
+    kind === "DOOR"
+      ? "Khách thấy điểm bấm «cửa phòng» kèm tên, hạng phòng; rê chuột xem ảnh và giá. Nên đặt trên cửa phòng."
+      : kind === "EXIT"
+        ? "Khách thấy điểm bấm «Ra hành lang». Nên đặt trên cửa phòng."
+        : kind === "WALK"
+          ? `Đặt trên sàn (thấp hơn ${-FLOOR_PITCH}°) nên khách thấy mũi tên đi bộ dưới chân, chỉ theo hướng này. Muốn thành điểm bấm có nhãn (thang máy, cầu thang, ban công...) thì kéo lên cửa/tường.`
+          : `Đặt ở cửa/tường nên khách thấy điểm bấm có nhãn (hợp với thang máy, cầu thang, ban công...). Muốn thành mũi tên đi bộ thì kéo xuống sàn (thấp hơn ${-FLOOR_PITCH}°).`;
+  return <p className={styles.hint}>{text}</p>;
 }

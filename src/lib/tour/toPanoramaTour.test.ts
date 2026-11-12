@@ -55,6 +55,20 @@ describe("toPanoramaTour", () => {
     expect(hs.targetSceneId).toBe("s2");
   });
 
+  it("gắn kiểu đi lại và phòng của cảnh", () => {
+    const base = tour([
+      hotspot({ id: "door", type: "NAVIGATION", targetSceneId: "s2" }),
+      hotspot({ id: "walk", type: "NAVIGATION", targetSceneId: "s3", pitch: -20 }),
+      hotspot({ id: "lift", type: "NAVIGATION", targetSceneId: "s3", pitch: -3 }),
+      hotspot({ id: "info" }),
+    ]);
+    const room = { ...base.scenes[0], id: "s2", roomId: 1314, entry: false, hotspots: [] };
+    const floor2 = { ...base.scenes[0], id: "s3", entry: false, hotspots: [] };
+    const out = toPanoramaTour({ ...base, scenes: [...base.scenes, room, floor2] }, "vi");
+    expect(out.scenes[0].hotspots.map((h) => h.kind)).toEqual(["DOOR", "WALK", "LINK", undefined]);
+    expect(out.scenes[1].roomId).toBe(1314);
+  });
+
   it("đổi yaw/pitch sang toạ độ 3D cùng quy ước với viewer (yaw 90° = +Z, pitch 90° = +Y)", () => {
     const at = (yaw: number, pitch: number) =>
       toPanoramaTour(tour([hotspot({ yaw, pitch })]), "vi").scenes[0].hotspots[0].position.map((n) =>

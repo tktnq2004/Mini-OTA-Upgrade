@@ -58,6 +58,12 @@ export function usePanoramaNavigation({ tour, initialSceneId }: UsePanoramaNavig
         }
     };
 
+    // Đi thẳng tới 1 cảnh (bảng khu vực, thanh phòng): cũng đẩy vào lịch sử để "Quay lại" được.
+    const goTo = (sceneId: string) => {
+        if (sceneId === currentSceneId || !sceneMap.has(sceneId)) return;
+        setStack((prev) => [...prev, sceneId]);
+    };
+
     const goBack = () => {
         setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
     };
@@ -72,6 +78,7 @@ export function usePanoramaNavigation({ tour, initialSceneId }: UsePanoramaNavig
         getSceneById,
         canGoBack,
         previousSceneId,
+        goTo,
         goBack,
     };
 }

@@ -3,7 +3,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    transform: translate(-50%, -50%);
+    /* Tâm vòng tròn (40px, nằm trên cùng) trùng đúng điểm gắn; nhãn treo bên dưới. */
+    transform: translate(-50%, -20px);
     pointer-events: none;
 }
 
@@ -126,18 +127,6 @@
     text-overflow: ellipsis;
 }
 
-/* Đích sau lưng: chỉ hiện vòng tròn cho đỡ rối, nhãn hiện khi trỏ vào. Giữ chỗ trong bố cục
-   để vòng tròn không nhảy khi đi qua ngưỡng này. */
-.labelChipRear {
-    composes: labelChip;
-    visibility: hidden;
-}
-
-.markerButton:hover .labelChipRear,
-.markerButton:focus-visible .labelChipRear {
-    visibility: visible;
-}
-
 .peekCard {
     display: flex;
     position: absolute;
@@ -174,4 +163,115 @@
     align-items: center;
     justify-content: center;
     color: rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- Viewer công khai ---------- */
+
+/* Điều hướng kiểu Street View: chevron trắng nằm trên sàn quanh chân người xem (đa giác SVG đã chiếu).
+   Viền cùng màu, nét dày + bo góc để cạnh mềm; đổ bóng mềm xuống sàn; trỏ vào thì sáng và hơi phát quang. */
+.floorLayer,
+.floorLayerLit {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    transition: filter 0.15s ease;
+}
+
+.floorLayer {
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.38)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.35));
+}
+
+.floorLayerLit {
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.75)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+
+.chevron,
+.chevronLit {
+    stroke-width: 5;
+    stroke-linejoin: round;
+    cursor: pointer;
+    pointer-events: auto;
+    outline: none;
+    transition: opacity 0.15s ease;
+}
+
+.chevron {
+    opacity: 0.88;
+}
+
+.chevronLit,
+.chevron:focus-visible {
+    opacity: 1;
+}
+
+.chevronLabel {
+    position: absolute;
+    max-width: 260px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(17, 22, 28, 0.72);
+    backdrop-filter: blur(6px);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+}
+
+/* Thẻ xem trước của cửa phòng: ảnh trong phòng + tên, hạng, giá. */
+.roomPeek {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    width: 216px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(214, 186, 132, 0.7);
+    background: rgba(20, 18, 15, 0.94);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    color: #f5ecd9;
+    pointer-events: none;
+}
+
+.roomPeekImage {
+    display: flex;
+    height: 104px;
+    background: #11161c;
+}
+
+.roomPeekBody {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 12px 11px;
+}
+
+.roomPeekName {
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.roomPeekMeta {
+    font-size: 12px;
+    color: rgba(245, 236, 217, 0.78);
+}
+
+.roomPeekHint {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #e6c88e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .floorLayer,
+    .floorLayerLit,
+    .chevron,
+    .chevronLit {
+        transition: none;
+    }
 }
