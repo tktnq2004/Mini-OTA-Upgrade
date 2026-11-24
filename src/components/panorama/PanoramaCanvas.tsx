@@ -8,6 +8,7 @@ import { DEFAULT_FOV, MAX_FOV, MIN_FOV } from "./usePanoramaControls";
 import HotspotOverlay from "./HotspotOverlay";
 import { CHEVRON, circle, floorDistance, onFloor, projectShape } from "@/lib/tour/floor";
 import type { HotspotItem, PanoramaView } from "./types";
+import type { WalkRequest } from "./usePanoramaScene";
 import styles from "./PanoramaCanvas.module.css";
 
 // Kéo quá ngưỡng này (px) giữa pointerdown và pointerup thì coi là xoay góc
@@ -26,8 +27,12 @@ export interface PanoramaViewHandle {
     zoom: (deltaFov: number) => void;
     reset: () => void;
     getView: () => PanoramaView;
-    /** Xoay/zoom mượt tới góc nhìn này trong `ms` mili giây (hiệu ứng "tiến tới" trước khi đổi cảnh). */
-    flyTo: (view: PanoramaView, ms: number) => Promise<void>;
+    /** Xoay/zoom mượt tới góc nhìn này trong `ms` mili giây. `easing`: "out" chậm dần (mặc định),
+     *  "inOut" nhanh dần rồi chậm lại (tiến tới như bước đi). */
+    flyTo: (view: PanoramaView, ms: number, easing?: "out" | "inOut") => Promise<void>;
+    /** Viewer (đi bộ kiểu Street View): trượt từ chỗ chụp này sang chỗ chụp của ảnh `req.targetUrl`,
+     *  giữ nguyên hướng nhìn. Xong thì giữ khung cuối (đứng ở nơi đến). false = không tải được ảnh nơi đến. */
+    walk: (req: WalkRequest) => Promise<boolean>;
 }
 
 export interface PanoramaPoint {
@@ -53,6 +58,8 @@ interface PanoramaCanvasProps {
     onHover?: (point: PanoramaPoint | null) => void;
     /** Editor: cho phép kéo marker hotspot tới vị trí mới; gọi liên tục khi kéo. */
     onMoveHotspot?: (id: string, yaw: number, pitch: number) => void;
+    /** Editor: hiện "đường sàn" nét đứt ở góc này (độ). */
+    guidePitch?: number;
 }
 
 // Port của PanoramaViewer.tsx (bản React Native, bọc GLView) — container div
@@ -72,11 +79,13 @@ export default function PanoramaCanvas({
     ref,
     onHover,
     onMoveHotspot,
+    guidePitch,
 }: PanoramaCanvasProps) {
-    const { containerRef, projectedHotspots, loadError, isReady, lonRef, latRef, fovRef } = usePanoramaScene({
+    const { containerRef, projectedHotspots, guideLine, loadError, isReady, lonRef, latRef, fovRef, startWalk } = usePanoramaScene({
         imageUrl,
         hotspots,
         initialView,
+        guidePitch,
     });
 
     useImperativeHandle(
@@ -91,14 +100,14 @@ export default function PanoramaCanvas({
                 fovRef.current = DEFAULT_FOV;
             },
             getView: () => ({ yaw: normalizeYaw(lonRef.current), pitch: latRef.current, fov: fovRef.current }),
-            flyTo: (view, ms) =>
+            flyTo: (view, ms, easing = "out") =>
                 new Promise<void>((resolve) => {
                     const from = { lon: lonRef.current, lat: latRef.current, fov: fovRef.current };
                     const dLon = normalizeYaw(view.yaw - from.lon);
                     const start = performance.now();
                     const step = (now: number) => {
                         const k = Math.min(1, (now - start) / ms);
-                        const e = 1 - (1 - k) ** 3;
+                        const e = easing === "inOut" ? (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2) : 1 - (1 - k) ** 3;
                         lonRef.current = from.lon + dLon * e;
                         latRef.current = from.lat + (view.pitch - from.lat) * e;
                         fovRef.current = from.fov + (view.fov - from.fov) * e;
@@ -107,8 +116,9 @@ export default function PanoramaCanvas({
                     };
                     requestAnimationFrame(step);
                 }),
+            walk: startWalk,
         }),
-        [lonRef, latRef, fovRef]
+        [lonRef, latRef, fovRef, startWalk]
     );
 
     useEffect(() => {
@@ -369,6 +379,13 @@ export default function PanoramaCanvas({
                 </span>
             )}
 
+            {guideLine.length > 0 && (
+                <svg className={styles.guide} aria-hidden>
+                    {guideLine.map((seg, i) => (
+                        <polyline key={i} points={toPoints(seg)} />
+                    ))}
+                </svg>
+            )}
             <HotspotOverlay hotspots={projectedHotspots} activeWalkId={walkHover?.id ?? null} />
 
             {loadError && (

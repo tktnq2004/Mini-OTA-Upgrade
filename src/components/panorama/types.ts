@@ -53,6 +53,8 @@ export interface HotspotItem {
     /** Viewer công khai: WALK = chevron trên sàn, còn lại = điểm bấm chung có biểu tượng theo loại.
      *  Editor bỏ trống = marker cũ. */
     kind?: NavKind | "INFO";
+    /** Editor: vẽ cả lối đi bộ thành điểm bấm tại điểm gắn (để chọn/kéo), không thành chevron trên sàn. */
+    asPoint?: boolean;
     /** Lối sang tầng khác (thang máy / cầu thang): điểm bấm vẽ biểu tượng cầu thang. */
     floorChange?: boolean;
     /** Cửa phòng: hạng phòng (thẻ xem trước). */
@@ -67,7 +69,6 @@ export interface PanoramaView {
     pitch: number;
     fov: number;
 }
-
 
 export interface ProjectedHotspot extends HotspotItem {
     screenX: number;

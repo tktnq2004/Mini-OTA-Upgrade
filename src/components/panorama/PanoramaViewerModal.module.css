@@ -6,12 +6,118 @@
     overflow: hidden;
 }
 
-.transitionFade {
+/* Mỗi cảnh nằm trong 1 lớp phủ kín màn hình; cảnh đang rời đi nằm trên, không nhận chuột. */
+.stage {
     position: absolute;
     inset: 0;
-    z-index: 40;
-    background: #000000;
-    /* transition-duration set inline (bất đối xứng fade-in/fade-out, xem PanoramaViewerModal.tsx) */
-    transition-property: opacity;
-    transition-timing-function: ease;
+    z-index: 1;
+}
+
+.leaving {
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* Đi bộ: bước trượt đã chạy xong trên canvas cũ, khung cuối giống hệt khung đầu của cảnh mới —
+   chỉ cần tan rất nhanh để giấu sai khác nhỏ (nếu có). */
+.leaveWalk {
+    animation: leave-walk 160ms linear forwards;
+}
+
+@keyframes leave-walk {
+    to {
+        opacity: 0;
+    }
+}
+
+/* Vào/ra: bước qua ngưỡng — cảnh cũ tối + nhoè dần, tối ấm ở giữa nhịp rồi mới tan. */
+.leavePortal {
+    animation: leave-portal 560ms ease-in forwards;
+}
+
+@keyframes leave-portal {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0) brightness(1) sepia(0);
+    }
+
+    55% {
+        opacity: 1;
+        filter: blur(6px) brightness(0.32) sepia(0.35);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1.08);
+        filter: blur(10px) brightness(0.18) sepia(0.4);
+    }
+}
+
+/* Cảnh mới sau khi vào/ra: sáng dần từ tối ấm. */
+.enterPortal {
+    animation: enter-portal 700ms ease-out;
+}
+
+@keyframes enter-portal {
+    from {
+        filter: brightness(0.35) blur(3px) sepia(0.3);
+    }
+
+    to {
+        filter: brightness(1) blur(0) sepia(0);
+    }
+}
+
+/* Quay lại / nhảy qua bảng Khu vực: chỉ hoà ảnh. */
+.leaveFade {
+    animation: leave-fade 320ms ease forwards;
+}
+
+@keyframes leave-fade {
+    to {
+        opacity: 0;
+    }
+}
+
+/* Giảm chuyển động: bỏ phóng to + nhoè, chỉ giữ hoà ảnh và nhịp tối-sáng của vào/ra. */
+@media (prefers-reduced-motion: reduce) {
+    .leaveFade {
+        animation: leave-fade 220ms ease forwards;
+    }
+
+    .leavePortal {
+        animation: leave-portal-soft 420ms ease-in forwards;
+    }
+
+    .enterPortal {
+        animation: enter-portal-soft 500ms ease-out;
+    }
+}
+
+@keyframes leave-portal-soft {
+    0% {
+        opacity: 1;
+        filter: brightness(1);
+    }
+
+    60% {
+        opacity: 1;
+        filter: brightness(0.25);
+    }
+
+    100% {
+        opacity: 0;
+        filter: brightness(0.2);
+    }
+}
+
+@keyframes enter-portal-soft {
+    from {
+        filter: brightness(0.3);
+    }
+
+    to {
+        filter: brightness(1);
+    }
 }

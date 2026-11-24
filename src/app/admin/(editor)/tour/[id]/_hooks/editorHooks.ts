@@ -13,6 +13,8 @@ export interface EditorShortcutHandlers {
   startPlacing: (type: HotspotType) => void;
   cancelPlacing: () => void;
   toggleFocus: () => void;
+  /** V: bật/tắt "Xem như khách". */
+  togglePreview: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
   resetView: () => void;
@@ -63,6 +65,7 @@ export function useEditorShortcuts(handlers: EditorShortcutHandlers) {
       else if (key === "n") ctx.startPlacing("NAVIGATION");
       else if (key === "i") ctx.startPlacing("INFO");
       else if (key === "f") ctx.toggleFocus();
+      else if (key === "v") ctx.togglePreview();
       else if (e.key === "+" || e.key === "=") ctx.zoomIn();
       else if (e.key === "-" || e.key === "_") ctx.zoomOut();
       else if (e.key === "0") ctx.resetView();

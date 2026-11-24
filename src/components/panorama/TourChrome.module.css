@@ -1,0 +1,345 @@
+/* Phần điều khiển nổi trên ảnh 360° của viewer công khai: nút Khu vực, bảng khu vực, thanh phòng,
+   gợi ý lần đầu. Cố định màu tối trong suốt (không theo token theme) vì luôn đè lên ảnh, cùng
+   kiểu chip ở PanoramaViewerHeader. */
+
+.dock {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 20;
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.dock > * {
+    pointer-events: auto;
+}
+
+.chipButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(17, 22, 28, 0.62);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.chipButton:hover,
+.chipButton[aria-expanded="true"] {
+    background: rgba(30, 36, 44, 0.8);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.iconButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.8);
+    cursor: pointer;
+}
+
+.iconButton:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+/* ---------- Bảng khu vực ---------- */
+
+.areasPanel {
+    position: absolute;
+    left: 16px;
+    bottom: 68px;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    width: 340px;
+    max-height: min(70vh, 560px);
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(14, 18, 23, 0.88);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+    overflow: hidden;
+}
+
+.areasHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 10px 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.areasScroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px 8px 12px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.areaGroup + .areaGroup {
+    margin-top: 6px;
+}
+
+.areaGroupTitle {
+    padding: 10px 8px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.areaList {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.areaItem,
+.areaItemCurrent {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 4px 8px 4px 4px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.areaItem:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.areaItemCurrent {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.areaThumb {
+    position: relative;
+    flex: none;
+    width: 88px;
+    height: 44px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.areaThumbImage {
+    object-fit: cover;
+}
+
+.areaName {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Thanh phòng (giữa phía trên; xuống dưới header khi màn hình hẹp) ---------- */
+
+.topCenter {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    z-index: 21;
+    max-width: calc(100% - 32px);
+    transform: translateX(-50%);
+}
+
+@media (max-width: 1100px) {
+    .topCenter {
+        top: 62px;
+    }
+}
+
+.roomBar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-inline: auto;
+    max-width: min(640px, 100%);
+    min-width: 0;
+    padding: 10px 10px 10px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(214, 186, 132, 0.45);
+    background: rgba(20, 18, 15, 0.8);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+    color: #f5ecd9;
+}
+
+.roomBarInfo {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.roomBarName {
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.roomBarMeta {
+    font-size: 12.5px;
+    color: rgba(245, 236, 217, 0.75);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.roomBarActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+}
+
+.primaryButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.primaryButton {
+    border: none;
+    background: #e6c88e;
+    color: #1b1712;
+}
+
+.primaryButton:hover {
+    background: #f0d6a2;
+}
+
+/* ---------- Gợi ý lần đầu ---------- */
+
+.hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100% - 32px);
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: rgba(17, 22, 28, 0.72);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 500;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: hint-in 0.3s ease;
+}
+
+@keyframes hint-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, calc(-50% + 6px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hint {
+        animation: none;
+    }
+}
+
+/* Điện thoại: bảng khu vực thành bảng trượt từ đáy, thanh phòng chiếm hết bề ngang. */
+@media (max-width: 640px) {
+    .topCenter {
+        left: 12px;
+        right: 12px;
+        max-width: none;
+        transform: none;
+    }
+
+    .dock {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .roomBar {
+        width: 100%;
+        max-width: none;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 12px;
+    }
+
+    .roomBarInfo {
+        flex: 1 1 100%;
+    }
+
+    .roomBarActions {
+        flex: 1 1 100%;
+    }
+
+    .primaryButton {
+        flex: 1 1 0;
+        padding: 0 10px;
+    }
+
+    .areasPanel {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: auto;
+        max-height: 72dvh;
+        border-radius: 16px 16px 0 0;
+    }
+
+    .hint {
+        border-radius: 14px;
+        text-align: center;
+    }
+}

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ArrowRightIcon, ArrowsLeftRightIcon, CopyIcon, CrosshairIcon, InfoIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import controls from "@/styles/controls.module.css";
 import { normalizeYaw } from "@/lib/tour/geometry";
-import { FLOOR_PITCH, resolveNavKind } from "@/lib/tour/navKind";
+import { FLOOR_PITCH, changesFloor, resolveNavKind } from "@/lib/tour/navKind";
+import { TourKindIcon } from "@/components/panorama/TourIcons";
 import type { TourScene } from "@/lib/tour/types";
 import type { HotspotDraft } from "../_lib/draft";
 import LangTabs, { type Lang } from "./LangTabs";
@@ -72,7 +73,7 @@ export default function HotspotPanel({
               onClick={() => onSelect(d.key)}
             >
               <span className={styles.typeIcon}>
-                {d.type === "INFO" ? <InfoIcon size={13} weight="bold" /> : <ArrowRightIcon size={13} weight="bold" />}
+                <HotspotKindIcon draft={d} currentScene={currentScene} target={sceneById.get(d.targetSceneId ?? "")} />
               </span>
               <span className={styles.hotspotLabel}>
                 {d.nameVi || <em style={{ color: "var(--color-text-faint)" }}>(chưa đặt tên) #{i + 1}</em>}
@@ -250,4 +251,13 @@ function NavKindHint({ draft, currentScene, target }: { draft: HotspotDraft; cur
           ? `Đặt trên sàn (thấp hơn ${-FLOOR_PITCH}°) nên khách thấy mũi tên đi bộ dưới chân, chỉ theo hướng này. Muốn thành điểm bấm có nhãn (thang máy, cầu thang, ban công...) thì kéo lên cửa/tường.`
           : `Đặt ở cửa/tường nên khách thấy điểm bấm có nhãn (hợp với thang máy, cầu thang, ban công...). Muốn thành mũi tên đi bộ thì kéo xuống sàn (thấp hơn ${-FLOOR_PITCH}°).`;
   return <p className={styles.hint}>{text}</p>;
+}
+
+// Biểu tượng ở danh sách hotspot: giống hệt biểu tượng trên khung ảnh và ở viewer (i / chevron đi bộ /
+// cầu thang / cánh cửa), suy ra từ chỗ đặt.
+function HotspotKindIcon({ draft, currentScene, target }: { draft: HotspotDraft; currentScene: TourScene; target: TourScene | undefined }) {
+  if (draft.type === "INFO") return <TourKindIcon kind="INFO" size={13} />;
+  const kind = target ? resolveNavKind(currentScene, target, draft.pitch) : "LINK";
+  const floorChange = kind === "LINK" && target ? changesFloor(currentScene.nameVi, target.nameVi, draft.nameVi) : false;
+  return <TourKindIcon kind={kind} floorChange={floorChange} size={13} />;
 }

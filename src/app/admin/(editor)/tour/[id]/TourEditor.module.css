@@ -497,12 +497,17 @@
     display: flex;
     align-items: center;
     gap: 2px;
+    max-width: calc(100vw - 24px);
     padding: 4px;
     border-radius: 12px;
+    /* Màn hẹp (tablet): cuộn ngang thay vì ép chữ xuống dòng. */
+    overflow-x: auto;
+    scrollbar-width: none;
 }
 
 .tool,
 .toolActive {
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -1051,4 +1056,12 @@
     .breadcrumb {
         display: none;
     }
+}
+
+/* Vạch ngăn giữa các công cụ đặt hotspot và nút "Xem như khách". */
+.toolDivider {
+    width: 1px;
+    align-self: stretch;
+    margin: 4px 2px;
+    background: var(--color-border);
 }

@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowRightIcon, DoorIcon, InfoIcon } from "@phosphor-icons/react";
 import { PeekCard, RoomPeekCard, usePeek } from "./HotspotPeek";
 import { useReducedMotion } from "./useReducedMotion";
+import { TourKindIcon } from "./TourIcons";
 import type { ProjectedHotspot } from "./types";
 import styles from "./HotspotOverlay.module.css";
 
@@ -17,17 +17,18 @@ interface HotspotOverlayProps {
 //  - WALK: chevron kiểu Street View nằm trên sàn quanh chân người xem (lối sau lưng thì ẩn);
 //  - mọi thứ khác (thông tin, cửa phòng, ra hành lang, lên/xuống tầng...): MỘT kiểu điểm bấm có
 //    nhãn, nằm đúng yaw/pitch đã gắn trong editor.
-// Editor không truyền `kind`: giữ marker tròn cũ để chọn/kéo. Marker cố định màu (không theo token
-// theme) vì luôn đè lên ảnh panorama bất kỳ.
+// Editor dùng cùng điểm bấm đó (asPoint: lối đi bộ cũng vẽ thành điểm tại chỗ gắn để chọn/kéo), nên
+// editor và viewer luôn cùng một kiểu. Marker cố định màu (không theo token theme) vì luôn đè lên ảnh.
 export default function HotspotOverlay({ hotspots, activeWalkId }: HotspotOverlayProps) {
     return (
         <>
-            {hotspots.map((hs) => {
-                if (!hs.visible || hs.kind === "WALK") return null;
-                return hs.kind ? <PointMarker key={hs.id} hotspot={hs} /> : <HotspotMarker key={hs.id} hotspot={hs} />;
-            })}
             {hotspots.map((hs) =>
-                hs.visible && hs.kind === "WALK" ? <FloorChevron key={hs.id} hotspot={hs} active={hs.id === activeWalkId} /> : null
+                !hs.visible || (hs.kind === "WALK" && !hs.asPoint) ? null : <PointMarker key={hs.id} hotspot={hs} />
+            )}
+            {hotspots.map((hs) =>
+                hs.visible && hs.kind === "WALK" && !hs.asPoint ? (
+                    <FloorChevron key={hs.id} hotspot={hs} active={hs.id === activeWalkId} />
+                ) : null
             )}
         </>
     );
@@ -35,56 +36,15 @@ export default function HotspotOverlay({ hotspots, activeWalkId }: HotspotOverla
 
 const at = (hs: ProjectedHotspot) => ({ left: hs.screenX, top: hs.screenY });
 
-// Editor: marker tròn để chọn/kéo (thông tin = "i", chuyển cảnh = mũi tên).
-function HotspotMarker({ hotspot }: { hotspot: ProjectedHotspot }) {
-    const reducedMotion = useReducedMotion();
-    const isInfo = hotspot.type === "INFO";
-    const { isPeeking, peekHandlers } = usePeek(hotspot);
-
-    return (
-        <div className={hotspot.selected ? styles.wrapperSelected : styles.wrapper} style={at(hotspot)}>
-            {isPeeking && <PeekCard hotspot={hotspot} />}
-
-            <button
-                type="button"
-                className={styles.markerButton}
-                data-hotspot-id={hotspot.id}
-                onClick={hotspot.onPress}
-                {...peekHandlers}
-            >
-                <span className={styles.markerAnchor}>
-                    {!reducedMotion && <span className={isInfo ? styles.pulseRingInfo : styles.pulseRingNav} />}
-                    <span className={isInfo ? styles.markerInfo : styles.markerNav}>
-                        {isInfo ? <InfoIcon size={17} weight="bold" /> : <ArrowRightIcon size={20} weight="regular" />}
-                    </span>
-                </span>
-                <span className={styles.labelChip}>{hotspot.name}</span>
-            </button>
-        </div>
-    );
-}
-
-// Cầu thang 2D: một nét bậc thang dày, đầu và góc bo tròn, có đoạn sàn ở chân và đỉnh (theo mẫu user chọn).
-function StairsGlyph({ size = 18 }: { size?: number; weight?: string }) {
-    return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M2 19.5h4.6v-4h3.8v-4h3.8v-4H18v-4h4" />
-        </svg>
-    );
-}
-
 // Viewer công khai: MỘT kiểu điểm bấm cho mọi thứ không phải đi bộ — thông tin, cửa phòng, ra hành
 // lang, lên/xuống tầng (thang máy hay cầu thang), nhà hàng, ban công... Cùng vòng tròn kính mờ + nhãn
-// như hotspot "i"; chỉ 3 biểu tượng (i / cầu thang / cánh cửa). Rê chuột: cửa phòng hiện thẻ ảnh +
+// như hotspot "i"; biểu tượng theo TourKindIcon (i / cầu thang / cánh cửa; editor thêm chevron cho lối đi bộ). Rê chuột: cửa phòng hiện thẻ ảnh +
 // hạng + giá, lối khác hiện ảnh xem trước nơi đến.
 function PointMarker({ hotspot }: { hotspot: ProjectedHotspot }) {
     const reducedMotion = useReducedMotion();
     const { isPeeking, peekHandlers } = usePeek(hotspot);
-    // "i" cho thông tin, cầu thang cho lối lên/xuống tầng (thang máy hay thang bộ đều vậy), cánh cửa cho
-    // mọi lối khác (vào phòng, ra hành lang, nhà hàng, ban công...).
-    const Icon = hotspot.kind === "INFO" ? InfoIcon : hotspot.floorChange ? StairsGlyph : DoorIcon;
     return (
-        <div className={styles.wrapper} style={at(hotspot)}>
+        <div className={hotspot.selected ? styles.wrapperSelected : styles.wrapper} style={at(hotspot)}>
             {isPeeking && (hotspot.kind === "DOOR" ? <RoomPeekCard hotspot={hotspot} /> : <PeekCard hotspot={hotspot} />)}
             <button
                 type="button"
@@ -98,7 +58,7 @@ function PointMarker({ hotspot }: { hotspot: ProjectedHotspot }) {
                 <span className={styles.markerAnchor}>
                     {!reducedMotion && <span className={styles.pulseRingInfo} />}
                     <span className={styles.markerInfo}>
-                        <Icon size={17} weight={hotspot.kind === "INFO" ? "bold" : "regular"} />
+                        <TourKindIcon kind={hotspot.kind} floorChange={hotspot.floorChange} />
                     </span>
                 </span>
                 <span className={styles.labelChip}>{hotspot.name}</span>

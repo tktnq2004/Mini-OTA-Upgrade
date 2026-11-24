@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import PanoramaCanvas, { type PanoramaViewHandle } from "@/components/panorama/PanoramaCanvas";
-import type { HotspotItem } from "@/components/panorama/types";
+import type { HotspotItem, PanoramaHotspot } from "@/components/panorama/types";
+import HotspotInfoModal from "@/components/panorama/HotspotInfoModal";
+import { formatVnd } from "@/lib/format";
+import { FLOOR_PITCH, changesFloor, resolveNavKind } from "@/lib/tour/navKind";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import { getHotel } from "@/lib/admin/resources";
 import type { Hotel } from "@/lib/admin/types";
@@ -57,6 +60,9 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [placing, setPlacing] = useState<Placing | null>(null);
   const [lookAt, setLookAt] = useState<{ yaw: number; pitch: number; key: number } | undefined>();
+  // "Xem như khách": khung ảnh hiện đúng như viewer công khai (dùng cả bản nháp chưa lưu).
+  const [preview, setPreview] = useState(false);
+  const [previewInfo, setPreviewInfo] = useState<PanoramaHotspot | null>(null);
 
   const [railOpen, setRailOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
@@ -325,7 +331,14 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
   };
 
   const handleToolChange = (tool: ActiveTool) => {
+    setPreview(false);
     setPlacing(tool === "select" ? null : { mode: "new", type: tool });
+  };
+
+  const togglePreview = () => {
+    setPlacing(null);
+    setPreviewInfo(null);
+    setPreview((v) => !v);
   };
 
   useEditorShortcuts({
@@ -335,35 +348,77 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
     remove: handleRemoveHotspot,
     duplicate: handleDuplicateHotspot,
     selectedKey,
-    startPlacing: (type) => setPlacing({ mode: "new", type }),
-    cancelPlacing: () => setPlacing(null),
+    startPlacing: (type) => {
+      setPreview(false);
+      setPlacing({ mode: "new", type });
+    },
+    cancelPlacing: () => {
+      setPlacing(null);
+      setPreview(false);
+    },
+    togglePreview,
     toggleFocus: () => setFocusMode((v) => !v),
     zoomIn: () => viewRef.current?.zoom(-ZOOM_STEP),
     zoomOut: () => viewRef.current?.zoom(ZOOM_STEP),
     resetView: () => viewRef.current?.reset(),
   });
 
-  const canvasHotspots: HotspotItem[] = useMemo(
-    () =>
-      draft.map((d) => {
+  // Hotspot trên khung ảnh. Cùng kiểu điểm bấm với viewer (docs/TOUR_360_EDITOR.md): biểu tượng và
+  // loại suy ra từ chỗ đặt như viewer. Khi sửa: mọi hotspot (cả lối đi bộ) là điểm tại chỗ gắn để
+  // chọn/kéo. Khi "Xem như khách": lối đi bộ thành chevron trên sàn, bấm lối đi thì mở panorama đích.
+  const roomById = new Map(rooms.map((r) => [r.id, r]));
+  const canvasHotspots: HotspotItem[] = selectedScene
+    ? draft.map((d) => {
         const target = d.type === "NAVIGATION" ? scenes.find((s) => s.id === d.targetSceneId) : undefined;
-        return {
+        const kind = d.type === "INFO" ? "INFO" : target ? resolveNavKind(selectedScene, target, d.pitch) : "LINK";
+        const room = kind === "DOOR" && target?.roomId != null ? roomById.get(target.roomId) : undefined;
+        const position = yawPitchToVector(d.yaw, d.pitch);
+        const item: HotspotItem = {
           id: d.key,
-          name: d.nameVi || "(chưa đặt tên)",
-          selected: d.key === selectedKey,
-          position: yawPitchToVector(d.yaw, d.pitch),
           type: d.type,
+          kind,
+          floorChange: kind === "LINK" && target ? changesFloor(selectedScene.nameVi, target.nameVi, d.nameVi) : false,
+          name: d.nameVi || "(chưa đặt tên)",
+          position,
+          previewImageUrl: target?.imageUrl,
+          previewLabel: room?.name ?? target?.nameVi,
+          plateSubtitle: room?.roomType?.roomTypeName,
+          previewMeta: room?.price ? `${formatVnd(room.price)} / đêm` : undefined,
           onPress: () => {
             setSelectedKey(d.key);
             setTab("hotspot");
             setInspectorOpen(true);
           },
-          previewImageUrl: target?.imageUrl,
-          previewLabel: target?.nameVi,
         };
-      }),
-    [draft, selectedKey, scenes, setTab]
-  );
+        if (!preview) return { ...item, asPoint: true, selected: d.key === selectedKey };
+        return {
+          ...item,
+          // Nhãn như khách thấy: cửa phòng "Phòng 102 · Standard", lối ra "Ra hành lang".
+          name:
+            kind === "DOOR" && room
+              ? [room.name, room.roomType?.roomTypeName].filter(Boolean).join(" · ")
+              : kind === "EXIT"
+                ? "Ra hành lang"
+                : item.name,
+          onPress: () => {
+            if (d.type === "INFO") {
+              setPreviewInfo({ id: d.key, type: "INFO", name: d.nameVi, description: d.descriptionVi || undefined, position });
+            } else if (target) {
+              handleSelectScene(target.id);
+            }
+          },
+        };
+      })
+    : [];
+
+  // Đường sàn: hiện khi đang đặt / dời / chọn một hotspot chuyển cảnh (không hiện khi xem như khách).
+  const selectedDraft = draft.find((d) => d.key === selectedKey);
+  const movingDraft = placing?.mode === "move" ? draft.find((d) => d.key === placing.key) : undefined;
+  const showGuide =
+    !preview &&
+    ((placing?.mode === "new" && placing.type === "NAVIGATION") ||
+      movingDraft?.type === "NAVIGATION" ||
+      (!placing && selectedDraft?.type === "NAVIGATION"));
 
   if (loading) {
     return (
@@ -388,12 +443,17 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
   }
 
   const activeTool: ActiveTool = placing?.mode === "new" ? placing.type : "select";
-  const hint =
-    placing?.mode === "new"
-      ? `Bấm lên ảnh để đặt hotspot ${placing.type === "NAVIGATION" ? "chuyển cảnh" : "thông tin"} · Esc để huỷ`
+  const hint = preview
+    ? "Xem như khách — bấm lối đi để sang panorama đó · V hoặc Esc để quay lại sửa"
+    : placing?.mode === "new"
+      ? placing.type === "NAVIGATION"
+        ? "Bấm lên ảnh để đặt lối đi · dưới đường sàn (nét đứt vàng) = mũi tên đi bộ, trên = điểm bấm · Esc để huỷ"
+        : "Bấm lên ảnh để đặt hotspot thông tin · Esc để huỷ"
       : placing?.mode === "move"
         ? "Bấm lên ảnh để chọn vị trí mới · Esc để huỷ"
-        : null;
+        : showGuide
+          ? "Đường sàn (nét đứt vàng): đặt dưới = mũi tên đi bộ · đặt trên (cửa, tường) = điểm bấm"
+          : null;
 
   return (
     <div className={styles.root}>
@@ -436,14 +496,16 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
                 ref={viewRef}
                 imageUrl={selectedScene.imageUrl}
                 hotspots={canvasHotspots}
-                onPick={placing ? handlePick : undefined}
+                onPick={placing && !preview ? handlePick : undefined}
                 onHover={emitCursor}
-                onMoveHotspot={handleMoveHotspot}
+                onMoveHotspot={preview ? undefined : handleMoveHotspot}
                 lookAt={lookAt}
-                crosshair={Boolean(placing)}
+                crosshair={Boolean(placing) && !preview}
+                guidePitch={showGuide ? FLOOR_PITCH : undefined}
               />
+              <HotspotInfoModal info={previewInfo} onClose={() => setPreviewInfo(null)} />
               <div className={styles.floatTop}>
-                <StageToolbar tool={activeTool} onChange={handleToolChange} />
+                <StageToolbar tool={activeTool} onChange={handleToolChange} preview={preview} onTogglePreview={togglePreview} />
               </div>
               <ViewHud viewRef={viewRef} />
               <ViewControls

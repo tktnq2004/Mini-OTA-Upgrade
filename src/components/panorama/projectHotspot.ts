@@ -39,7 +39,7 @@ export function projectHotspots(
     };
 
     // Hướng hiển thị của các chevron (so với hướng nhìn), đã tách những lối quá sát nhau.
-    const walk = hotspots.filter((hs) => hs.kind === "WALK");
+    const walk = hotspots.filter((hs) => hs.kind === "WALK" && !hs.asPoint);
     const shown = spreadAngles(
         walk.map((hs) => normalizeYaw(Math.atan2(hs.position[2], hs.position[0]) * DEG - cam.lon)),
         MIN_SEPARATION
@@ -59,7 +59,7 @@ export function projectHotspots(
         const screenX = ((pos3D.x + 1) * screenWidth) / 2;
         const screenY = ((-pos3D.y + 1) * screenHeight) / 2;
 
-        if (hs.kind === "WALK") {
+        if (hs.kind === "WALK" && !hs.asPoint) {
             const rel = relYawById.get(hs.id) ?? 0;
             const yaw = cam.lon + rel;
             const floorPoints =
