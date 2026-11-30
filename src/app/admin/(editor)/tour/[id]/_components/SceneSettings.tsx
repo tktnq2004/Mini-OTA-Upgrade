@@ -30,7 +30,7 @@ export default function SceneSettings({ hotelId, scene, scopeLabel, busy, onSave
     <div className={styles.section}>
       <LangTabs value={lang} onChange={setLang} missing={{ en: !nameEn.trim() }} />
       <div className={controls.field}>
-        <label className={controls.label}>{lang === "vi" ? "Tên panorama (VI) *" : "Tên panorama (EN)"}</label>
+        <label className={controls.label}>{lang === "vi" ? "Tên ảnh *" : "Tên ảnh (EN)"}</label>
         {lang === "vi" ? (
           <input className={controls.input} value={nameVi} onChange={(e) => setNameVi(e.target.value)} />
         ) : (
@@ -54,7 +54,7 @@ export default function SceneSettings({ hotelId, scene, scopeLabel, busy, onSave
           <strong style={{ color: "var(--color-text)" }}>{scopeLabel}</strong>
         </div>
         <p className={styles.hint}>
-          Do nơi upload quyết định. Muốn đổi sang phòng khác: xoá ảnh và upload lại ở trang quản lý đúng phòng.
+          Do nơi upload quyết định. Muốn chuyển sang phòng khác: xoá ảnh và upload lại ở trang quản lý đúng phòng.
         </p>
         <div className={styles.actionRow}>
           <a className={styles.smallButton} href={`/admin/hotels/${hotelId}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>
@@ -65,18 +65,18 @@ export default function SceneSettings({ hotelId, scene, scopeLabel, busy, onSave
       </div>
 
       <div className={`${styles.section} ${styles.divideTop}`}>
-        <p className={styles.sectionTitle}>Điểm bắt đầu</p>
+        <p className={styles.sectionTitle}>Ảnh bắt đầu</p>
         {scene.entry ? (
           <div className={styles.metaLine}>
-            <span className={styles.badge}>Panorama bắt đầu</span>
+            <span className={styles.badge}>Ảnh bắt đầu</span>
             <span>của «{scopeLabel}»</span>
           </div>
         ) : (
           <>
             <p className={styles.hint}>
               {isHotelLevel
-                ? "Panorama bắt đầu là nơi khách vào đầu tiên khi bấm “Xem 360°” ở thumbnail khách sạn."
-                : `Panorama bắt đầu là nơi khách vào đầu tiên khi bấm “Xem 360°” ở trang chi tiết «${scopeLabel}».`}
+                ? "Ảnh bắt đầu là nơi khách vào đầu tiên khi bấm “Xem 360°” ở trang khách sạn."
+                : `Ảnh bắt đầu là nơi khách vào đầu tiên khi bấm “Xem 360°” ở trang chi tiết «${scopeLabel}».`}
             </p>
             <div className={styles.actionRow}>
               <button
@@ -85,7 +85,7 @@ export default function SceneSettings({ hotelId, scene, scopeLabel, busy, onSave
                 disabled={busy}
                 onClick={() => onSave({ nameVi: scene.nameVi, nameEn: scene.nameEn ?? "", entry: true })}
               >
-                Đặt làm panorama bắt đầu
+                Đặt làm ảnh bắt đầu
               </button>
             </div>
           </>

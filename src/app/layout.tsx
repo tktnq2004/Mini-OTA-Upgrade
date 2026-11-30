@@ -6,6 +6,7 @@ import { ThemeProvider, themeInitScript } from "@/components/theme/ThemeProvider
 import { LanguageProvider } from "@/components/i18n/LanguageProvider";
 import { WishlistProvider } from "@/components/wishlist/WishlistProvider";
 import { AccountProvider } from "@/components/auth/AccountProvider";
+import PendingPaymentBubble from "@/components/PendingPaymentBubble/PendingPaymentBubble";
 import { SITE_URL } from "@/lib/site";
 
 const inter = Inter({
@@ -73,6 +74,8 @@ export default function RootLayout({
           <LanguageProvider>
             <AccountProvider>
               <WishlistProvider>{children}</WishlistProvider>
+              {/* Nhắc booking đang chờ thanh toán, ở mọi trang của khách. */}
+              <PendingPaymentBubble />
             </AccountProvider>
           </LanguageProvider>
         </ThemeProvider>

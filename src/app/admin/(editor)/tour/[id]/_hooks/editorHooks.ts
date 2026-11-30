@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import type { HotspotType } from "@/lib/tour/types";
+import type { PlaceTool } from "../_lib/tools";
 
 export interface EditorShortcutHandlers {
   save: () => void;
@@ -10,17 +10,20 @@ export interface EditorShortcutHandlers {
   remove: (key: string) => void;
   duplicate: (key: string) => void;
   selectedKey: string | null;
-  startPlacing: (type: HotspotType) => void;
-  cancelPlacing: () => void;
+  startPlacing: (tool: PlaceTool) => void;
+  /** Esc: thôi đặt điểm / thôi xem như khách / đóng thẻ điểm. */
+  cancel: () => void;
   toggleFocus: () => void;
   /** V: bật/tắt "Xem như khách". */
   togglePreview: () => void;
+  /** S: mở/đóng sơ đồ khách sạn. */
+  toggleMap: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
   resetView: () => void;
 }
 
-// Phím tắt editor: N / I chọn công cụ, Esc huỷ, Delete xoá hotspot đang chọn, Ctrl+S lưu,
+// Phím tắt editor: L / C / I chọn nút Lối đi / Cửa / Thông tin, S sơ đồ, V xem như khách, Esc huỷ, Delete xoá hotspot đang chọn, Ctrl+S lưu,
 // Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y) hoàn tác/làm lại, Ctrl+D nhân bản, F chế độ tập trung,
 // +/−/0 điều khiển góc nhìn. Bỏ qua khi đang gõ vào ô nhập (để Ctrl+Z gõ chữ vẫn là của
 // trình duyệt), trừ Ctrl+S. Đọc handler mới nhất qua ref để chỉ đăng ký listener một lần.
@@ -61,9 +64,11 @@ export function useEditorShortcuts(handlers: EditorShortcutHandlers) {
       }
       if (mod || e.altKey) return;
 
-      if (e.key === "Escape") ctx.cancelPlacing();
-      else if (key === "n") ctx.startPlacing("NAVIGATION");
+      if (e.key === "Escape") ctx.cancel();
+      else if (key === "l") ctx.startPlacing("WALK");
+      else if (key === "c") ctx.startPlacing("DOOR");
       else if (key === "i") ctx.startPlacing("INFO");
+      else if (key === "s") ctx.toggleMap();
       else if (key === "f") ctx.toggleFocus();
       else if (key === "v") ctx.togglePreview();
       else if (e.key === "+" || e.key === "=") ctx.zoomIn();

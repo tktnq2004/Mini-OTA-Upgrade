@@ -339,8 +339,9 @@ export default function RoomDetailView({ hotel, room, thumbnail, tour, roomThumb
                 )}
             </main>
 
+            {/* data-bottom-bar: bong bóng chờ thanh toán tự đẩy lên trên thanh này. */}
             {!bookingInView && (
-                <div className={styles.mobileBar}>
+                <div className={styles.mobileBar} data-bottom-bar>
                     <div className={styles.mobileBarPrice}>
                         <strong>{formatVnd(nights > 0 ? total : nightlyPrice)}</strong>
                         <span>{nights > 0 ? t("hotel.nightsSuffix", { count: nights }) : t("room.perNight")}</span>

@@ -20,17 +20,20 @@ interface ViewControlsProps {
 }
 
 const SHORTCUTS: [string, string][] = [
-  ["N", "Đặt hotspot chuyển cảnh"],
-  ["I", "Đặt hotspot thông tin"],
-  ["Esc", "Huỷ / quay về xoay ảnh"],
-  ["Ctrl S", "Lưu hotspot"],
+  ["L", "Gắn lối đi (trên sàn)"],
+  ["C", "Gắn cửa"],
+  ["I", "Gắn thông tin"],
+  ["S", "Sơ đồ khách sạn"],
+  ["V", "Xem như khách"],
+  ["Esc", "Thôi đặt điểm / đóng thẻ"],
+  ["Ctrl S", "Lưu"],
   ["Ctrl Z", "Hoàn tác"],
   ["Ctrl ⇧ Z", "Làm lại"],
-  ["Ctrl D", "Nhân bản hotspot đang chọn"],
-  ["Del", "Xoá hotspot đang chọn"],
+  ["Ctrl D", "Nhân bản điểm đang chọn"],
+  ["Del", "Xoá điểm đang chọn"],
   ["+ / −", "Phóng to / thu nhỏ"],
   ["0", "Đặt lại góc nhìn"],
-  ["F", "Chế độ tập trung (ẩn 2 bảng)"],
+  ["F", "Ẩn/hiện danh sách ảnh"],
 ];
 
 // Cụm nút nổi ở góc dưới-phải ảnh: zoom, đặt lại góc nhìn, chế độ tập trung và bảng phím tắt.
@@ -70,7 +73,7 @@ export default function ViewControls({ focusMode, onZoomIn, onZoomOut, onReset, 
           type="button"
           className={focusMode ? styles.controlButtonActive : styles.controlButton}
           onClick={onToggleFocus}
-          title="Chế độ tập trung — ẩn 2 bảng (F)"
+          title="Ẩn/hiện danh sách ảnh (F)"
           aria-label="Chế độ tập trung"
           aria-pressed={focusMode}
         >

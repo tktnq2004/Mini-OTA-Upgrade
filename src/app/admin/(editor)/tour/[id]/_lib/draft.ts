@@ -5,6 +5,8 @@ import type { HotspotInput, HotspotType, TourHotspot } from "@/lib/tour/types";
 // vừa tạo, chưa có id thật từ server).
 export interface HotspotDraft extends HotspotInput {
   key: string;
+  /** Lưu xong thì tự tạo lối quay về trong ảnh đích (chỉ ở bản nháp, không gửi lên server). */
+  withReturn?: boolean;
 }
 
 export function toDrafts(hotspots: TourHotspot[]): HotspotDraft[] {
@@ -45,6 +47,7 @@ export function newDraft(type: HotspotType, yaw: number, pitch: number): Hotspot
     descriptionVi: "",
     descriptionEn: "",
     targetSceneId: null,
+    withReturn: type === "NAVIGATION",
   };
 }
 
@@ -53,8 +56,8 @@ export function newDraft(type: HotspotType, yaw: number, pitch: number): Hotspot
 export function validateDrafts(drafts: HotspotDraft[]): string | null {
   for (let i = 0; i < drafts.length; i++) {
     const d = drafts[i];
-    if (!d.nameVi.trim()) return `Hotspot #${i + 1}: cần nhập tên tiếng Việt`;
-    if (d.type === "NAVIGATION" && !d.targetSceneId) return `Hotspot #${i + 1} («${d.nameVi}»): cần chọn panorama đích`;
+    if (d.type === "NAVIGATION" && !d.targetSceneId) return `Điểm #${i + 1}${d.nameVi ? ` («${d.nameVi}»)` : ""}: chưa chọn nơi đến`;
+    if (!d.nameVi.trim()) return `Điểm #${i + 1}: cần nhập tên`;
   }
   return null;
 }

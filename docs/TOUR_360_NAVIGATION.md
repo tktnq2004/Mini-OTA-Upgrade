@@ -45,11 +45,16 @@ thích khách sẽ thấy gì và cách đổi (kéo hotspot lên cửa/tường
 - Màn hình cảm ứng: chạm chevron hoặc chạm lên sàn theo cùng luật.
 - Chuyển cảnh: trượt không gian kiểu Street View, không quay đầu (xem 2.5); giữ hướng nhìn sang cảnh mới (`carryYaw`).
 
-### 2.2. Danh sách khu vực
+### 2.2. Thanh điều hướng và danh sách khu vực
 
-- Nút "Khu vực" ở góc dưới trái mở bảng danh sách cảnh, nhóm theo: Khu chung (cảnh cấp khách sạn), rồi từng phòng.
-- Mỗi cảnh có thumbnail nhỏ (qua `next/image`, không dùng ảnh gốc 4096 px) và tên; cảnh đang xem được tô.
-- Bấm một cảnh là tới thẳng cảnh đó. Điện thoại: bảng trượt lên từ đáy.
+- Một thanh duy nhất ở góc trên trái (`TourNavBar.tsx`): **← | tên cảnh ▾ | ✕**. ← (Quay lại) chỉ hiện khi đã đi
+  qua cảnh khác; ✕ đóng tour. Thanh dùng token màu của web (nền panel, viền, chữ, xanh accent) nên theo giao
+  diện sáng/tối của trang. Điện thoại: thanh chiếm hết bề ngang.
+- Bấm tên cảnh = mở bảng Khu vực (`TourAreasPanel.tsx`) ngay dưới thanh: tiêu đề là tên khách sạn + tổng số góc
+  nhìn; Khu chung (cảnh cấp khách sạn) luôn mở, mỗi phòng là 1 nhóm gập (phòng đang đứng mở sẵn).
+  Tour chỉ có 1 cảnh thì tên cảnh chỉ để đọc.
+- Mỗi cảnh có thumbnail nhỏ (qua `next/image`, không dùng ảnh gốc 4096 px) và tên; cảnh đang xem tô xanh.
+- Bấm một cảnh là tới thẳng cảnh đó. Esc hoặc bấm ra ngoài thì đóng. Điện thoại: bảng trượt lên từ đáy, nền mờ.
 
 ### 2.3. Thanh phòng
 

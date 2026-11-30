@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MapTrifoldIcon } from "@phosphor-icons/react";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { formatVnd } from "@/lib/format";
 import type { RoomBase } from "@/lib/api/types";
@@ -13,7 +12,7 @@ import { changesFloor } from "@/lib/tour/navKind";
 import { DEFAULT_WALK_BOX, fitWalkBox, makeWalkStep, type WalkBox } from "@/lib/tour/walkProxy";
 import { panoSampler } from "./panoPixels";
 import PanoramaCanvas, { type PanoramaViewHandle } from "./PanoramaCanvas";
-import PanoramaViewerHeader from "./PanoramaViewerHeader";
+import TourNavBar from "./TourNavBar";
 import HotspotInfoModal from "./HotspotInfoModal";
 import TourAreasPanel, { type AreaGroup } from "./TourAreasPanel";
 import TourRoomBar from "./TourRoomBar";
@@ -323,7 +322,7 @@ export default function PanoramaViewerModal({
             byRoom.set(s.roomId, [...(byRoom.get(s.roomId) ?? []), s]);
         }
         const groups: AreaGroup[] = [];
-        if (common.length > 0) groups.push({ key: "common", label: t("panorama.commonAreas"), scenes: common });
+        if (common.length > 0) groups.push({ key: "common", label: t("panorama.commonAreas"), scenes: common, alwaysOpen: true });
         for (const [roomId, scenes] of byRoom) {
             const label = roomById.get(roomId)?.name ?? scenes[0].name.split(" – ")[0];
             groups.push({ key: `room-${roomId}`, label, scenes });
@@ -347,13 +346,6 @@ export default function PanoramaViewerModal({
 
     return createPortal(
         <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={t("panorama.viewerTitle")}>
-            <PanoramaViewerHeader
-                hotelName={hotelName}
-                sceneName={currentScene.name}
-                onClose={onClose}
-                onReturn={goBackWithFade}
-                canReturn={canGoBack}
-            />
 
             {/* Cảnh đang xem + (khi đang chuyển) cảnh vừa rời đi nằm đè lên. Key theo id cảnh nên cảnh cũ
                 giữ nguyên khung 3D đã tải, chỉ đổi vai từ "đang xem" sang "đang rời đi". */}
@@ -382,8 +374,18 @@ export default function PanoramaViewerModal({
 
             <TourHint />
 
+            <TourNavBar
+                sceneName={currentScene.name}
+                canReturn={canGoBack}
+                onReturn={goBackWithFade}
+                onClose={onClose}
+                onToggleAreas={tour.scenes.length > 1 ? () => setAreasOpen((v) => !v) : undefined}
+                areasOpen={areasOpen}
+            />
+
             {areasOpen && (
                 <TourAreasPanel
+                    title={hotelName}
                     groups={areaGroups}
                     currentSceneId={currentScene.id}
                     onPick={(sceneId) => {
@@ -393,21 +395,6 @@ export default function PanoramaViewerModal({
                     onClose={() => setAreasOpen(false)}
                 />
             )}
-
-            <div className={chrome.dock}>
-                {tour.scenes.length > 1 && (
-                    <button
-                        type="button"
-                        className={chrome.chipButton}
-                        aria-expanded={areasOpen}
-                        onClick={() => setAreasOpen((v) => !v)}
-                        data-overlay-ui
-                    >
-                        <MapTrifoldIcon size={17} weight="regular" />
-                        {t("panorama.areas")}
-                    </button>
-                )}
-            </div>
 
             {/* Thanh phòng ở trên đầu: đáy màn hình để trống cho chevron đi bộ trên sàn (như Street View). */}
             {roomId !== null && (

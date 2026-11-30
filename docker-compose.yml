@@ -32,7 +32,6 @@ services:
     networks: [frontend]
     restart: unless-stopped
 
-  # ---------------------------------------------------------------- Backend
   api:
     build: ../Mini-OTA
     image: mini-ota:latest
