@@ -9,6 +9,7 @@ import type { Feature, FeatureCollection, Point } from "geojson";
 import type { Hotel } from "@/lib/hotels/types";
 import { getProvinceById } from "@/data/locations.data";
 import type { BoundsBox } from "@/lib/geo";
+import type { MapView } from "@/lib/hotels/search";
 import { formatCompactVnd } from "@/lib/format";
 import HotelPopupCard from "../_components/HotelPopupCard";
 import { ensureHotelMarkerIcons, hotelMarkerIconId } from "../_components/HotelMarkerBadge";
@@ -132,6 +133,9 @@ interface UseMapInstanceOptions {
     noPriceLabel: string;
     onBookHotel: (hotelId: number) => void;
     onViewportChange: (bounds: BoundsBox) => void;
+    // Khung nhìn + tâm bản đồ hiện tại, báo sau MỌI lần di chuyển và 1 lần khi bản đồ tải
+    // xong. byUser = người dùng tự kéo/zoom (false: flyTo từ code hoặc lúc tải).
+    onMapViewChange?: (view: MapView, byUser: boolean) => void;
     // Toạ độ Y (viewport, px) của mép dưới lớp overlay (thanh tìm kiếm) —
     // dùng để popup marker biết vùng nào đang bị che mà tránh mở lên đó, xem
     // _components/popupAnchor.ts. Không truyền thì coi như không có gì che.
@@ -151,6 +155,7 @@ export function useMapInstance({
     noPriceLabel,
     onBookHotel,
     onViewportChange,
+    onMapViewChange,
     getOverlayBottomPx,
 }: UseMapInstanceOptions) {
     const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -165,6 +170,7 @@ export function useMapInstance({
     const lastFeaturesRef = useRef<Feature<Point, HotelMarkerProperties>[]>([]);
 
     const onViewportChangeRef = useRef(onViewportChange);
+    const onMapViewChangeRef = useRef(onMapViewChange);
     const onBookHotelRef = useRef(onBookHotel);
     const hotelsRef = useRef(hotels);
     const bookLabelRef = useRef(bookLabel);
@@ -172,6 +178,7 @@ export function useMapInstance({
     const getOverlayBottomPxRef = useRef(getOverlayBottomPx);
     useEffect(() => {
         onViewportChangeRef.current = onViewportChange;
+        onMapViewChangeRef.current = onMapViewChange;
         onBookHotelRef.current = onBookHotel;
         hotelsRef.current = hotels;
         bookLabelRef.current = bookLabel;
@@ -369,14 +376,32 @@ export function useMapInstance({
         const handleMoveEnd = (e: MapLibreEvent<MouseEvent | TouchEvent | WheelEvent | undefined>) => {
             if (!e.originalEvent) return;
             const b = map.getBounds();
-            onViewportChangeRef.current({
+            const viewBox = {
                 west: b.getWest(),
                 south: b.getSouth(),
                 east: b.getEast(),
                 north: b.getNorth(),
-            });
+            };
+            onViewportChangeRef.current(viewBox);
         };
         map.on("moveend", handleMoveEnd);
+
+        // Mọi lần di chuyển (kể cả flyTo) + lúc tải xong: báo khung nhìn cho ô tìm theo tên.
+        // MapLibre trả center dạng [lon, lat] -> centerLat = lat, centerLon = lng.
+        const reportView = (e?: { originalEvent?: unknown }) => {
+            const b = map.getBounds();
+            const c = map.getCenter();
+            onMapViewChangeRef.current?.({
+                north: b.getNorth(),
+                south: b.getSouth(),
+                east: b.getEast(),
+                west: b.getWest(),
+                centerLat: c.lat,
+                centerLon: c.lng,
+            }, Boolean(e?.originalEvent));
+        };
+        map.on("moveend", reportView);
+        map.once("load", () => reportView());
 
         // Khoảng cách PIXEL giữa 2 toạ độ cố định đổi theo zoom (không đổi
         // khi chỉ kéo/pan) — nên phải tính lại spiderfy mỗi khi zoom xong,
@@ -399,6 +424,7 @@ export function useMapInstance({
 
         return () => {
             map.off("moveend", handleMoveEnd);
+            map.off("moveend", reportView);
             map.off("zoomend", handleZoomEnd);
             map.off("idle", syncDots);
             disposeOpenPopup(openPopupRef.current);
@@ -427,5 +453,29 @@ export function useMapInstance({
         mapRef.current?.flyTo({ center, zoom, duration: 1000 });
     };
 
-    return { mapContainerRef, flyTo };
+    // Bay tới đúng vị trí 1 khách sạn (chọn từ ô tìm theo tên / danh sách) rồi mở popup
+    // của nó khi tới nơi. Người dùng kéo/zoom chen ngang hoặc chọn khách sạn khác trong
+    // lúc bay -> không mở popup cũ (giống bấm marker).
+    const focusHotel = (hotel: Hotel, zoom: number) => {
+        const map = mapRef.current;
+        const lng = Number(hotel.longitude);
+        const lat = Number(hotel.latitude);
+        if (!map || !Number.isFinite(lng) || !Number.isFinite(lat)) return;
+        disposeOpenPopup(openPopupRef.current);
+        openPopupRef.current = null;
+        const flight = ++flightRef.current;
+        const handleArrive = (end: MapLibreEvent<MouseEvent | TouchEvent | WheelEvent | undefined>) => {
+            map.off("moveend", handleArrive);
+            if (end.originalEvent || flight !== flightRef.current) return;
+            // Vị trí marker đang hiển thị (có thể đã bị dời nhẹ khi né chồng) — không có
+            // thì dùng toạ độ gốc.
+            const shown = lastFeaturesRef.current.find((f) => f.properties.id === hotel.id);
+            const coordinates = (shown?.geometry.coordinates as [number, number] | undefined) ?? [lng, lat];
+            openPopupFor(hotelsRef.current.find((h) => h.id === hotel.id) ?? hotel, coordinates);
+        };
+        map.on("moveend", handleArrive);
+        map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), zoom), duration: 1000 });
+    };
+
+    return { mapContainerRef, flyTo, focusHotel };
 }

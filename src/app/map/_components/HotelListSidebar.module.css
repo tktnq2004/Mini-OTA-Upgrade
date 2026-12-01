@@ -1,0 +1,165 @@
+/* Khung danh sách bên phải bản đồ — nổi trên overlay (z 10) và popup (z 20) */
+.sidebar {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 25;
+    width: min(360px, calc(100% - 24px));
+    display: flex;
+    flex-direction: column;
+    background: var(--color-panel);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
+    color: var(--color-text);
+    overflow: hidden;
+}
+
+.header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 12px 12px 16px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.close {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.close:hover {
+    background: var(--color-accent-soft);
+    color: var(--color-text);
+}
+
+.list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+}
+
+.item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+}
+
+.item + .item {
+    border-top: 1px solid var(--color-border);
+}
+
+.itemMain {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.itemMain:disabled {
+    cursor: default;
+}
+
+.itemMain:not(:disabled):hover .name {
+    color: var(--color-accent);
+}
+
+.name {
+    font-size: 13.5px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.address,
+.distance {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.address svg,
+.distance svg {
+    flex: none;
+    margin-top: 2px;
+}
+
+.distance {
+    color: var(--color-accent);
+}
+
+.book {
+    align-self: flex-start;
+    min-height: 36px;
+    padding: 0 14px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: #ffffff;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.book:hover {
+    background: var(--color-accent-strong);
+}
+
+.empty {
+    margin: 0;
+    padding: 16px;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+/* Mobile: tấm trượt ở đáy, rộng hết màn, vẫn thấy bản đồ phía trên */
+@media (max-width: 640px) {
+    .sidebar {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+        max-height: 55dvh;
+    }
+
+    .book {
+        min-height: 44px;
+    }
+}

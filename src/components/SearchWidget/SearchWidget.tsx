@@ -18,6 +18,9 @@ interface SearchWidgetProps {
     initialFilters?: SearchFilters;
     onSubmit: (filters: SearchFilters) => void;
     submitLabel?: string;
+    // Có truyền -> chọn tỉnh / xã trên dropdown là áp dụng ngay (gọi lại API, không cần
+    // bấm Tìm). Nhận đủ bộ lọc hiện tại của form với tỉnh / xã mới.
+    onLocationChange?: (filters: SearchFilters) => void;
 }
 
 export default function SearchWidget({
@@ -25,6 +28,7 @@ export default function SearchWidget({
     initialFilters,
     onSubmit,
     submitLabel,
+    onLocationChange,
 }: SearchWidgetProps) {
     const { t } = useLanguage();
     const base = initialFilters ?? defaultFilters();
@@ -65,7 +69,13 @@ export default function SearchWidget({
 
     const handleProvinceChange = (value: string) => {
         setProvinceId(value || null);
-        setWardId(null);
+        setWardId(null); // đổi tỉnh -> bỏ xã
+        onLocationChange?.({ provinceId: value || null, wardId: null, checkin, checkout, guests });
+    };
+
+    const handleWardChange = (value: string) => {
+        setWardId(value || null);
+        onLocationChange?.({ provinceId, wardId: value || null, checkin, checkout, guests });
     };
 
     const handleCheckinChange = (value: string) => {
@@ -112,7 +122,7 @@ export default function SearchWidget({
                     id="sw-ward"
                     className={styles.selectControl}
                     value={wardId ?? ""}
-                    onChange={(e) => setWardId(e.target.value || null)}
+                    onChange={(e) => handleWardChange(e.target.value)}
                     disabled={!provinceId}
                 >
                     <option value="">

@@ -6,9 +6,11 @@ import {
     NavigationArrowIcon,
     CircleNotchIcon,
     MagnifyingGlassIcon,
-    XCircleIcon,
 } from "@phosphor-icons/react";
 import SearchWidget from "@/components/SearchWidget/SearchWidget";
+import HotelNameSearch from "@/components/HotelNameSearch/HotelNameSearch";
+import type { HotelSearchItem } from "@/lib/hotels/search";
+import type { HotelSearchState } from "@/hooks/useHotelSearch";
 import Skeleton from "@/components/Skeleton/Skeleton";
 import type { SearchFilters } from "@/lib/searchFilters";
 import styles from "../Map.module.css";
@@ -19,6 +21,9 @@ interface MapOverlayProps {
     submitLabel: string;
     searchQuery: string;
     onSearchQueryChange: (value: string) => void;
+    onSelectHotel: (item: HotelSearchItem) => void;
+    // Kết quả tìm kiếm của trang (cùng nguồn với marker) cho danh sách gợi ý.
+    searchState: HotelSearchState;
     onFindNearby: () => void;
     isLocating: boolean;
     geoError: string;
@@ -28,8 +33,10 @@ interface MapOverlayProps {
     resultLabel: string;
     // Tóm tắt tìm kiếm hiện tại, hiện thay cho cả form khi thu gọn trên mobile.
     searchSummary: string;
-    canClear: boolean;
-    onClear: () => void;
+    // "Xem tất cả" ở chip kết quả: mở / đóng danh sách khách sạn bên phải.
+    canShowAll: boolean;
+    listOpen: boolean;
+    onToggleList: () => void;
     t: (key: string, params?: Record<string, string | number>) => string;
 }
 
@@ -42,6 +49,8 @@ export default function MapOverlay({
     submitLabel,
     searchQuery,
     onSearchQueryChange,
+    onSelectHotel,
+    searchState,
     onFindNearby,
     isLocating,
     geoError,
@@ -49,8 +58,9 @@ export default function MapOverlay({
     resultCount,
     resultLabel,
     searchSummary,
-    canClear,
-    onClear,
+    canShowAll,
+    listOpen,
+    onToggleList,
     t,
 }: MapOverlayProps) {
     const [searchOpen, setSearchOpen] = useState(false);
@@ -79,28 +89,41 @@ export default function MapOverlay({
                         onFilterSubmit(next);
                     }}
                     submitLabel={submitLabel}
+                    onLocationChange={onFilterSubmit}
                 />
             </div>
 
             <div className={styles.toolRow}>
-                <div className={styles.searchBox}>
-                    <MagnifyingGlassIcon size={15} />
-                    <input
-                        type="text"
-                        className={styles.searchInput}
-                        placeholder={t("map.searchByNamePlaceholder")}
-                        aria-label={t("map.searchByNameLabel")}
-                        value={searchQuery}
-                        onChange={(e) => onSearchQueryChange(e.target.value)}
-                    />
-                    {searchQuery && (
+                <HotelNameSearch
+                    value={searchQuery}
+                    onChange={onSearchQueryChange}
+                    provinceId={filters.provinceId}
+                    wardId={filters.wardId}
+                    onSelect={onSelectHotel}
+                    searchState={searchState}
+                    boxClassName={styles.searchBox}
+                    inputClassName={styles.searchInput}
+                    clearClassName={styles.searchClear}
+                />
+
+                {/* Số kết quả nằm bên phải ô tìm theo tên, cùng hàng. */}
+                <div className={styles.resultChip} aria-busy={loading || undefined}>
+                    <span className={styles.resultText}>
+                        {loading ? <Skeleton width={22} height={12} className={styles.resultCountSkeleton} /> : <strong>{resultCount}</strong>}
+                        <span>
+                            {t("map.hotelsSuffix")}
+                            {resultLabel}
+                        </span>
+                    </span>
+                    {canShowAll && (
                         <button
                             type="button"
-                            className={styles.searchClear}
-                            onClick={() => onSearchQueryChange("")}
-                            aria-label={t("hotel.resetFilters")}
+                            className={styles.clearChip}
+                            onClick={onToggleList}
+                            aria-expanded={listOpen}
+                            aria-controls="map-hotel-list"
                         >
-                            <XCircleIcon size={15} weight="fill" />
+                            {t("map.clearFilter")}
                         </button>
                     )}
                 </div>
@@ -121,21 +144,6 @@ export default function MapOverlay({
             </div>
 
             {geoError && <p className={styles.geoError}>{geoError}</p>}
-
-            <div className={styles.resultChip} aria-busy={loading || undefined}>
-                <span className={styles.resultText}>
-                    {loading ? <Skeleton width={22} height={12} className={styles.resultCountSkeleton} /> : <strong>{resultCount}</strong>}
-                    <span>
-                        {t("map.hotelsSuffix")}
-                        {resultLabel}
-                    </span>
-                </span>
-                {canClear && (
-                    <button type="button" className={styles.clearChip} onClick={onClear}>
-                        {t("map.clearFilter")}
-                    </button>
-                )}
-            </div>
         </div>
     );
 }

@@ -65,6 +65,10 @@ export interface UseHotelFiltersOptions {
     // hotel khớp phạm vi hiện tại, không chỉ trong những gì đã tải sẵn. Nên
     // debounce giá trị này trước khi truyền vào (tránh gọi API mỗi phím gõ).
     query?: string;
+    // false = KHÔNG gọi API danh sách khách sạn (GET /hotels, /hotels/nearby) — trang
+    // /map lấy khách sạn từ API tìm kiếm (POST /dev/hotels/search) theo khung nhìn.
+    // Hook khi đó chỉ còn quản lý bộ lọc, URL, "Tìm quanh đây" và đặt phòng.
+    loadHotels?: boolean;
 }
 
 // Quản lý phạm vi tải hotel và cách lọc hiển thị, dùng chung cho Map và Hotels.
@@ -85,6 +89,7 @@ export function useHotelFilters(
 ) {
     const router = useRouter();
     const query = options.query?.trim() || undefined;
+    const loadHotels = options.loadHotels !== false;
 
     const [filters, setFilters] = useState<SearchFilters>(() => {
         const parsed = parseFilters(searchParams);
@@ -144,13 +149,14 @@ export function useHotelFilters(
     // mới mỗi lần bấm), hoặc đổi trang ở chế độ phân trang server. bounds
     // KHÔNG nằm trong dependency — kéo/zoom map chỉ lọc lại ở filteredHotels.
     const [loadedHotels, setLoadedHotels] = useState<Hotel[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(loadHotels);
     // Lỗi tải (mạng/backend) — tách riêng với "không có kết quả" để trang báo đúng lỗi kèm nút
     // thử lại, thay vì hiện "0 khách sạn" như thể bộ lọc không khớp. Tăng reloadKey = tải lại.
     const [loadError, setLoadError] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
+        if (!loadHotels) return;
         let cancelled = false;
         // eslint-disable-next-line react-hooks/set-state-in-effect -- tải khách sạn từ API theo phạm vi lọc hiện tại, một external system
         setLoading(true);
@@ -209,7 +215,7 @@ export function useHotelFilters(
         return () => {
             cancelled = true;
         };
-    }, [filters.provinceId, filters.wardId, query, nearby, usePagination, serverPage, reloadKey]);
+    }, [filters.provinceId, filters.wardId, query, nearby, usePagination, serverPage, reloadKey, loadHotels]);
 
     const filteredHotels = useMemo(() => {
         if (!bounds) return loadedHotels;

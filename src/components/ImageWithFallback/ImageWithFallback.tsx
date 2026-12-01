@@ -38,7 +38,9 @@ export default function ImageWithFallback({
         setError(Boolean(img && img.complete && img.naturalWidth === 0));
     }, [src]);
 
-    if (error) {
+    // Không có ảnh (src rỗng, vd. khách sạn lấy từ API tìm kiếm) -> hiện ảnh dự phòng luôn,
+    // không render <img src=""> (React cảnh báo, trình duyệt có thể tải lại cả trang).
+    if (error || !src) {
         return <div className={fallbackClassName}>{fallback}</div>;
     }
 

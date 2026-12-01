@@ -30,8 +30,10 @@
 /* Nổi trên nền bản đồ (luôn sáng, không đổi theo theme trang) nên cố định
    màu chữ/nền thay vì dùng token — tránh chữ trắng chìm vào nền trắng ở dark mode */
 .resultChip {
-    align-self: flex-start;
+    flex: none;
     display: inline-flex;
+    min-height: 36px;
+    white-space: nowrap;
     align-items: center;
     gap: 10px;
     background: rgba(255, 255, 255, 0.94);
@@ -302,13 +304,32 @@
     }
 }
 
+/* Mobile: ô tìm + nút "quanh đây" cùng hàng, chip số kết quả xuống hàng dưới */
 @media (max-width: 640px) {
     .toolRow {
-        flex-wrap: nowrap;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .resultChip {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-self: start;
+        min-height: 0;
+        white-space: normal;
     }
 
     .searchBox {
         flex: 1 1 0;
         min-width: 0;
+    }
+}
+
+/* Danh sách khách sạn đang mở bên phải (HotelListSidebar, rộng 360px + lề 12px):
+   dời thanh tìm kiếm sang trái để không bị che. Mobile danh sách nằm ở đáy nên giữ nguyên. */
+@media (min-width: 641px) {
+    .mapArea[data-list-open] .overlay {
+        right: 384px;
+        margin: 0;
     }
 }

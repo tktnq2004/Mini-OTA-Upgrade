@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-    MagnifyingGlassIcon,
-    XCircleIcon,
     NavigationArrowIcon,
     CircleNotchIcon,
     SmileyMehIcon,
 } from "@phosphor-icons/react";
 import SiteHeader from "@/components/SiteHeader/SiteHeader";
 import SearchWidget from "@/components/SearchWidget/SearchWidget";
+import HotelNameSearch from "@/components/HotelNameSearch/HotelNameSearch";
 import Pagination from "@/components/Pagination/Pagination";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { useHotelFilters } from "@/hooks/useHotelFilters";
@@ -32,15 +31,10 @@ export default function HotelsView() {
     const { t } = useLanguage();
     const searchParams = useSearchParams();
 
+    // Ô tìm theo tên: gợi ý khi gõ từ Elasticsearch (HotelNameSearch,
+    // docs/HotelDevController.md), chọn 1 gợi ý -> mở trang khách sạn. Không
+    // còn lọc danh sách bên dưới theo tên.
     const [searchQuery, setSearchQuery] = useState("");
-    // Debounce ô tìm theo tên trước khi truyền xuống hook — tên gõ được
-    // chuyển thẳng xuống backend (filter `name~'*...*'`) nên gõ tới đâu gọi
-    // API tới đó sẽ rất tốn, đợi người dùng ngừng gõ ~350ms mới fetch.
-    const [debouncedQuery, setDebouncedQuery] = useState("");
-    useEffect(() => {
-        const id = setTimeout(() => setDebouncedQuery(searchQuery.trim()), 350);
-        return () => clearTimeout(id);
-    }, [searchQuery]);
 
     const {
         filters,
@@ -59,7 +53,7 @@ export default function HotelsView() {
         remoteTotalPages,
         remoteTotal,
         setRemotePage,
-    } = useHotelFilters(searchParams, "/hotels", { serverPaginate: true, query: debouncedQuery });
+    } = useHotelFilters(searchParams, "/hotels", { serverPaginate: true });
 
     const { isLocating, geoError, findNearby } = useGeolocation({
         t,
@@ -89,7 +83,7 @@ export default function HotelsView() {
     // của chế độ phân trang server tự reset bên trong hook (theo cùng phạm
     // vi lọc), chỉ cần lo trang cục bộ ở đây.
     const nearbyKey = nearby ? `${nearby.lat},${nearby.lng}` : "";
-    const filterSignature = [filters.provinceId, filters.wardId, nearbyKey, debouncedQuery].join("|");
+    const filterSignature = [filters.provinceId, filters.wardId, nearbyKey].join("|");
     const [lastFilterSignature, setLastFilterSignature] = useState(filterSignature);
     if (filterSignature !== lastFilterSignature) {
         setLastFilterSignature(filterSignature);
@@ -119,30 +113,20 @@ export default function HotelsView() {
                         initialFilters={filters}
                         onSubmit={handleFilterSubmit}
                         submitLabel={t("search.submitFind")}
+                        onLocationChange={handleFilterSubmit}
                     />
 
                     <div className={styles.toolRow}>
-                        <div className={styles.searchBox}>
-                            <MagnifyingGlassIcon size={15} />
-                            <input
-                                type="text"
-                                className={styles.searchInput}
-                                placeholder={t("map.searchByNamePlaceholder")}
-                                aria-label={t("map.searchByNameLabel")}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                            {searchQuery && (
-                                <button
-                                    type="button"
-                                    className={styles.searchClear}
-                                    onClick={() => setSearchQuery("")}
-                                    aria-label={t("hotels.clearSearchText")}
-                                >
-                                    <XCircleIcon size={15} weight="fill" />
-                                </button>
-                            )}
-                        </div>
+                        <HotelNameSearch
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            provinceId={filters.provinceId}
+                            wardId={filters.wardId}
+                            onSelect={(item) => bookHotel(item.hotelId)}
+                            boxClassName={styles.searchBox}
+                            inputClassName={styles.searchInput}
+                            clearClassName={styles.searchClear}
+                        />
 
                         <button
                             type="button"
