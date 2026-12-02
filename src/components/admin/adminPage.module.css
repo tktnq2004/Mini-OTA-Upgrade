@@ -48,6 +48,19 @@
     max-width: 260px;
 }
 
+/* Dropdown lọc trên toolbar (vd. domain email / vai trò ở trang Người dùng). */
+.toolbarFilter {
+    max-width: 180px;
+}
+
+@media (max-width: 640px) {
+    .searchInput,
+    .toolbarFilter {
+        width: 100%;
+        max-width: none;
+    }
+}
+
 .toolbarLocation {
     display: flex;
     gap: 10px;

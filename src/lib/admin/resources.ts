@@ -113,9 +113,31 @@ export const updateView = (id: number, name: string, icon: string) =>
   adminPut<View>("view", { id, name, icon });
 export const deleteView = (id: number) => adminDelete<unknown>(`view/${id}`).then(() => undefined);
 
-// ---- Users ----
-export const listUsers = (params: ListParams = {}) =>
-  adminGet<Paginated<AppUser>>(`admin/users?${buildListQuery(params, "email")}`);
+// ---- Users (docs/user-search.md) ----
+// Backend lọc bằng 3 query param riêng (không dùng spring-filter `filter=`):
+// - emailName: khớp PHẦN ĐẦU email, không phân biệt hoa thường;
+// - emailDomain: khớp ĐÚNG domain ("gmail.com" hay "@gmail.com" như nhau);
+// - roleId: đúng role id (lấy từ listRoles — dùng chung với form Sửa/Tạo).
+//   Chọn role ngang/cao hơn cấp người gọi thì backend trả trang rỗng (không lỗi).
+// Param rỗng thì không gửi (backend cũng bỏ qua giá trị rỗng).
+export interface UserSearchParams {
+  page?: number;
+  size?: number;
+  emailName?: string;
+  emailDomain?: string;
+  roleId?: number | null;
+}
+export const listUsers = ({ page = 1, size = 10, emailName, emailDomain, roleId }: UserSearchParams = {}) => {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  params.set("size", String(size));
+  if (emailName?.trim()) params.set("emailName", emailName.trim());
+  if (emailDomain?.trim()) params.set("emailDomain", emailDomain.trim());
+  if (roleId != null) params.set("roleId", String(roleId));
+  return adminGet<Paginated<AppUser>>(`admin/users?${params.toString()}`);
+};
+// Danh sách domain email (distinct, A–Z) của mọi user — cho dropdown lọc domain.
+export const listUserEmailDomains = () => adminGet<string[]>("admin/users/email-domains");
 export const getUser = (id: number) => adminGet<AppUser>(`admin/users/${id}`);
 
 export const createUser = (input: UserInput) =>

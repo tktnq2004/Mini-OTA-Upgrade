@@ -10,6 +10,7 @@ import {
     deleteUser,
     listHotelsByIds,
     listRoles,
+    listUserEmailDomains,
     listUsers,
     sendUserPasswordResetLink,
     updateUser,
@@ -22,7 +23,13 @@ export default function UsersPage() {
     const [users, setUsers] = useState<AppUser[]>([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    // query = chữ đang gõ; appliedQuery = chữ đã bấm "Tìm" (mới gửi lên API).
     const [query, setQuery] = useState("");
+    const [appliedQuery, setAppliedQuery] = useState("");
+    // Bộ lọc dropdown (docs/user-search.md) — đổi là áp ngay, về trang 1.
+    const [emailDomain, setEmailDomain] = useState("");
+    const [roleFilter, setRoleFilter] = useState<number | null>(null);
+    const [emailDomains, setEmailDomains] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
     const [listError, setListError] = useState("");
 
@@ -49,14 +56,20 @@ export default function UsersPage() {
     const [resetLinkError, setResetLinkError] = useState("");
 
     useEffect(() => {
+        // Dùng chung cho dropdown vai trò ở form Sửa/Tạo LẪN dropdown lọc vai trò.
         listRoles()
             .then(setRoles)
             .catch(() => setRoles([]));
+        // Nguồn cho dropdown lọc domain — lỗi thì dropdown chỉ còn "Tất cả".
+        listUserEmailDomains()
+            .then(setEmailDomains)
+            .catch(() => setEmailDomains([]));
     }, []);
 
     const load = () => {
         setLoading(true);
-        listUsers({ page, size: 10, query })
+        setListError("");
+        listUsers({ page, size: 10, emailName: appliedQuery, emailDomain, roleId: roleFilter })
             .then((res) => {
                 setUsers(res.result);
                 setTotalPages(res.meta.totalPages || 1);
@@ -65,7 +78,7 @@ export default function UsersPage() {
             .finally(() => setLoading(false));
     };
 
-    useEffect(load, [page]); // eslint-disable-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- tải dữ liệu từ API (external system); query chỉ áp khi bấm Tìm (handleSearchSubmit), không tải lại mỗi lần gõ
+    useEffect(load, [page, appliedQuery, emailDomain, roleFilter]); // eslint-disable-line react-hooks/set-state-in-effect -- tải dữ liệu từ API (external system); query chỉ áp khi bấm Tìm (handleSearchSubmit), không tải lại mỗi lần gõ
 
     // Tra tên khách sạn của các dòng đang hiện, chỉ những id chưa biết.
     useEffect(() => {
@@ -83,8 +96,14 @@ export default function UsersPage() {
 
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        // Đổi state rồi để useEffect tải lại; nếu không có gì đổi (bấm Tìm lại
+        // y hệt) thì tự tải lại để vẫn có phản hồi.
+        if (page === 1 && query === appliedQuery) {
+            load();
+            return;
+        }
+        setAppliedQuery(query);
         setPage(1);
-        load();
     };
 
     const openCreate = () => {
@@ -229,12 +248,46 @@ export default function UsersPage() {
             </div>
 
             <form className={styles.toolbar} onSubmit={handleSearchSubmit}>
+                {/* Backend khớp PHẦN ĐẦU email (prefix), không phải "chứa". */}
                 <input
                     className={`${controls.input} ${styles.searchInput}`}
-                    placeholder="Tìm theo email..."
+                    placeholder="Email bắt đầu bằng..."
+                    aria-label="Lọc theo phần đầu email"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                 />
+                <select
+                    className={`${controls.select} ${styles.toolbarFilter}`}
+                    aria-label="Lọc theo domain email"
+                    value={emailDomain}
+                    onChange={(e) => {
+                        setEmailDomain(e.target.value);
+                        setPage(1);
+                    }}
+                >
+                    <option value="">— Tất cả domain —</option>
+                    {emailDomains.map((d) => (
+                        <option key={d} value={d}>
+                            @{d}
+                        </option>
+                    ))}
+                </select>
+                <select
+                    className={`${controls.select} ${styles.toolbarFilter}`}
+                    aria-label="Lọc theo vai trò"
+                    value={roleFilter ?? ""}
+                    onChange={(e) => {
+                        setRoleFilter(e.target.value ? Number(e.target.value) : null);
+                        setPage(1);
+                    }}
+                >
+                    <option value="">— Tất cả vai trò —</option>
+                    {roles.map((r) => (
+                        <option key={r.id} value={r.id}>
+                            {r.roleName}
+                        </option>
+                    ))}
+                </select>
                 <button type="submit" className={controls.buttonGhost}>
                     Tìm
                 </button>
