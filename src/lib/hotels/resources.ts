@@ -2,6 +2,7 @@
 
 import { escapeFilterValue } from "@/lib/api/filter";
 import { publicGet } from "@/lib/api/public";
+import { roomTypesFromRooms, type RoomWithLegacyFields } from "./roomType";
 import type { Amenity, Hotel, Paginated, Review, Room, RoomType, View } from "./types";
 
 export interface ListHotelsParams {
@@ -47,7 +48,11 @@ export const getHotel = (id: number) => publicGet<Hotel>(`hotels/${id}`);
 export const getRoom = (id: number) => publicGet<Room>(`rooms/${id}`);
 export const listAmenities = () => publicGet<Amenity[]>("amenity");
 export const listViews = () => publicGet<View[]>("view");
-export const listRoomTypes = (hotelId: number) => publicGet<RoomType[]>(`hotels/${hotelId}/room-types`);
+// Backend chưa có GET /hotels/{id}/room-types -> dựng từ phòng của GET /hotels/{id}.
+export const listRoomTypes = async (hotelId: number): Promise<RoomType[]> => {
+  const hotel = await getHotel(hotelId);
+  return roomTypesFromRooms(hotelId, (hotel.rooms ?? []) as unknown as RoomWithLegacyFields[]);
+};
 export const listHotelReviews = (hotelId: number) => publicGet<Review[]>(`hotels/${hotelId}/reviews`);
 export const listRoomReviews = (roomId: number) => publicGet<Review[]>(`rooms/${roomId}/reviews`);
 

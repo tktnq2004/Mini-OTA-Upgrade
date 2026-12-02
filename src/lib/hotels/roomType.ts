@@ -21,3 +21,38 @@ export const roomTypePolicyLabels = (t: Pick<RoomType, "cancellationPolicy" | "a
     t.allowPets ? "Cho thú cưng" : "Không thú cưng",
     t.allowSmoking ? "Cho hút thuốc" : "Không hút thuốc",
 ];
+
+// Phòng như GET /hotels/{id} đang trả: roomType chỉ có { id, roomTypeName }, sức chứa /
+// chính sách / tiện nghi nằm trên chính phòng.
+export interface RoomWithLegacyFields {
+    roomType: Pick<RoomType, "id" | "roomTypeName"> | null;
+    capacity?: number;
+    allowSmoking?: boolean;
+    allowPets?: boolean;
+    cancellationPolicy?: boolean;
+    amenities?: RoomType["amenities"];
+}
+
+// Backend chưa có GET /hotels/{id}/room-types — dựng danh sách loại phòng của hotel từ các
+// phòng trong GET /hotels/{id}: mỗi loại 1 lần (theo thứ tự id), thông tin lấy từ phòng
+// đầu tiên thuộc loại đó. Hệ quả: loại chưa có phòng nào sẽ không có trong danh sách, và
+// hướng nhìn (views) để trống vì response không trả.
+export function roomTypesFromRooms(hotelId: number, rooms: RoomWithLegacyFields[]): RoomType[] {
+    const byId = new Map<number, RoomType>();
+    for (const room of rooms) {
+        const type = room.roomType;
+        if (!type || byId.has(type.id)) continue;
+        byId.set(type.id, {
+            id: type.id,
+            hotelId,
+            roomTypeName: type.roomTypeName,
+            capacity: room.capacity ?? 1,
+            allowSmoking: room.allowSmoking ?? false,
+            allowPets: room.allowPets ?? false,
+            cancellationPolicy: room.cancellationPolicy ?? false,
+            amenities: room.amenities ?? [],
+            views: [],
+        });
+    }
+    return [...byId.values()].sort((a, b) => a.id - b.id);
+}

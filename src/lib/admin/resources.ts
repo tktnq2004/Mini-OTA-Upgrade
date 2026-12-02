@@ -1,4 +1,5 @@
 import { escapeFilterValue } from "@/lib/api/filter";
+import { roomTypesFromRooms, type RoomWithLegacyFields } from "@/lib/hotels/roomType";
 import { adminDelete, adminGet, adminPost, adminPut } from "./apiClient";
 import type {
   Amenity,
@@ -91,7 +92,12 @@ export const deleteRoom = (id: number, cascade = false) => adminDelete<void>(`ro
 // ---- Room types (theo từng khách sạn — docs/ROOM_TYPE_API.md) ----
 // Owner/staff chỉ thao tác được loại phòng của hotel mình (BE trả 403 nếu khác).
 // Xoá loại còn phòng -> 409, phải chuyển/xoá các phòng đó trước.
-export const listRoomTypes = (hotelId: number) => adminGet<RoomType[]>(`hotels/${hotelId}/room-types`);
+// Backend chưa có GET /hotels/{id}/room-types -> dựng từ phòng của GET /hotels/{id}
+// (xem roomTypesFromRooms: loại chưa có phòng nào sẽ không hiện).
+export const listRoomTypes = async (hotelId: number): Promise<RoomType[]> => {
+  const hotel = await getHotel(hotelId);
+  return roomTypesFromRooms(hotelId, (hotel.rooms ?? []) as unknown as RoomWithLegacyFields[]);
+};
 export const createRoomType = (hotelId: number, input: RoomTypeInput) =>
   adminPost<RoomType>(`hotels/${hotelId}/room-types`, input);
 export const updateRoomType = (id: number, input: RoomTypeInput) => adminPut<RoomType>(`room-types/${id}`, input);
