@@ -621,5 +621,8 @@
     "admin.overview.rolesDesc": "Create roles and grant permissions — these decide what each account can actually do.",
     "admin.overview.amenitiesDesc": "Amenities assigned to rooms (wifi, pool...).",
     "admin.overview.viewsDesc": "Views assigned to rooms (sea, city...).",
-    "admin.overview.discountsDesc": "Create discounts (% or fixed amount) and assign them to rooms for a date range."
+    "admin.overview.discountsDesc": "Create discounts (% or fixed amount) and assign them to rooms for a date range.",
+    "notifications.title": "Notifications",
+    "notifications.aria": "Open notifications",
+    "notifications.empty": "No new notifications"
 }

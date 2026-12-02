@@ -621,5 +621,8 @@
     "admin.overview.rolesDesc": "Tạo role, gán quyền cho role — quyết định quyền thật của tài khoản.",
     "admin.overview.amenitiesDesc": "Danh sách tiện nghi gán cho phòng (wifi, hồ bơi...).",
     "admin.overview.viewsDesc": "Danh sách hướng nhìn gán cho phòng (biển, thành phố...).",
-    "admin.overview.discountsDesc": "Tạo khuyến mãi (%/số tiền) và gán vào từng phòng kèm khung ngày."
+    "admin.overview.discountsDesc": "Tạo khuyến mãi (%/số tiền) và gán vào từng phòng kèm khung ngày.",
+    "notifications.title": "Thông báo",
+    "notifications.aria": "Mở thông báo",
+    "notifications.empty": "Không có thông báo mới"
 }

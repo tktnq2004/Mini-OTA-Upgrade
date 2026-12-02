@@ -22,6 +22,7 @@ import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAccount } from "@/components/auth/AccountProvider";
 import BrandLogo from "@/components/BrandLogo/BrandLogo";
+import NotificationBell from "@/components/NotificationBell/NotificationBell";
 import styles from "./SiteHeader.module.css";
 
 export default function SiteHeader() {
@@ -115,6 +116,8 @@ export default function SiteHeader() {
                         <HeartIcon size={16} weight="bold" />
                         {wishlistCount > 0 && <span className={styles.cartBadge}>{wishlistCount}</span>}
                     </Link>
+
+                    <NotificationBell buttonClassName={styles.iconButton} />
 
                     <button
                         type="button"

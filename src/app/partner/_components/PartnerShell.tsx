@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 import BrandLogo from "@/components/BrandLogo/BrandLogo";
 import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback";
+import NotificationBell from "@/components/NotificationBell/NotificationBell";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { usePartnerHotel } from "./PartnerHotelProvider";
@@ -105,6 +106,7 @@ export default function PartnerShell({ user, children }: PartnerShellProps) {
                         <span className={styles.userEmail}>{user.email}</span>
                     </span>
                     <div className={styles.footerActions}>
+                        <NotificationBell buttonClassName={styles.iconButton} placement="top-start" />
                         <button
                             type="button"
                             className={styles.iconButton}

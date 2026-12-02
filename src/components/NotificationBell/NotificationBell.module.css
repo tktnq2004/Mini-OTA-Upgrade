@@ -1,0 +1,43 @@
+.root {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+}
+
+/* Vị trí + bề rộng tính trong NotificationBell.tsx (position: fixed, kẹp trong màn hình). */
+.panel {
+    position: fixed;
+    background: var(--color-panel);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-pop);
+    z-index: 60;
+    overflow: hidden;
+}
+
+.header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 28px 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.empty p {
+    margin: 0;
+}
+
+.emptyIcon {
+    color: var(--color-text-faint);
+}

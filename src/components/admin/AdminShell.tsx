@@ -4,6 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 import BrandLogo from "@/components/BrandLogo/BrandLogo";
+import NotificationBell from "@/components/NotificationBell/NotificationBell";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { useAdminAccess } from "./AdminAccessProvider";
@@ -63,6 +64,7 @@ export default function AdminShell({ user, children }: AdminShellProps) {
                         {t("admin.signedInAs")} <strong>{user.name || user.email}</strong>
                     </span>
                     <div className={styles.topbarActions}>
+                        <NotificationBell buttonClassName={styles.iconButton} />
                         <button
                             type="button"
                             className={styles.iconButton}
