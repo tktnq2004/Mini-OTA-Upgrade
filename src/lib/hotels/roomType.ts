@@ -2,13 +2,18 @@ import type { RoomType } from "@/lib/api/types";
 
 // Sức chứa / chính sách / tiện nghi nằm ở loại phòng (docs/ROOM_TYPE_API.md). Phòng dữ liệu
 // cũ chưa gán loại (roomType null) coi như 1 khách, không chính sách, không tiện nghi.
+// Backend chưa chuyển sang mô hình loại phòng vẫn trả capacity/amenities trên chính phòng
+// (roomType chỉ có id + tên) -> đọc thêm từ phòng, nếu không mọi phòng thành "1 khách" và
+// bị bộ lọc số khách ẩn hết.
 interface WithRoomType {
-    roomType: RoomType | null;
+    roomType: Pick<RoomType, "id" | "roomTypeName" | "capacity" | "amenities"> | null;
+    capacity?: number;
+    amenities?: RoomType["amenities"];
 }
 
-export const roomCapacity = (room: WithRoomType) => room.roomType?.capacity ?? 1;
+export const roomCapacity = (room: WithRoomType) => room.roomType?.capacity ?? room.capacity ?? 1;
 
-export const roomAmenities = (room: WithRoomType) => room.roomType?.amenities ?? [];
+export const roomAmenities = (room: WithRoomType) => room.roomType?.amenities ?? room.amenities ?? [];
 
 // Nhãn tiếng Việt cho 3 chính sách — dùng ở trang quản lý (partner/admin).
 export const roomTypePolicyLabels = (t: Pick<RoomType, "cancellationPolicy" | "allowPets" | "allowSmoking">) => [

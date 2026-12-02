@@ -26,6 +26,20 @@ describe("roomCapacity / roomAmenities", () => {
     });
 });
 
+describe("backend còn để capacity/amenities trên phòng", () => {
+    const legacyType = { id: 3, roomTypeName: "Deluxe" } as RoomType;
+    const wifi = { id: 1, name: "Wi-Fi", icon: "wifi" };
+
+    it("đọc từ phòng khi loại phòng không có", () => {
+        expect(roomCapacity({ roomType: legacyType, capacity: 2 })).toBe(2);
+        expect(roomAmenities({ roomType: legacyType, amenities: [wifi] })).toEqual([wifi]);
+    });
+
+    it("loại phòng vẫn được ưu tiên", () => {
+        expect(roomCapacity({ roomType: deluxe, capacity: 9 })).toBe(3);
+    });
+});
+
 describe("roomTypePolicyLabels", () => {
     it("theo đúng thứ tự huỷ / thú cưng / hút thuốc", () => {
         expect(roomTypePolicyLabels(deluxe)).toEqual(["Huỷ miễn phí", "Cho thú cưng", "Không hút thuốc"]);
