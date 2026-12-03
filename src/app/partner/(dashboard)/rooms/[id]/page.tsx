@@ -24,7 +24,7 @@ export default function PartnerRoomPage({ params }: { params: Promise<{ id: stri
     if (error) return <p className={controls.error}>{error}</p>;
     if (!hotel) return <p className={styles.empty}>Đang tải...</p>;
 
-    // Phòng lấy từ hotel của người gọi (GET /hotels/me) — id không thuộc hotel mình coi như không có.
+    // Phòng lấy từ hotel của người gọi (GET /rooms/me) — id không thuộc hotel mình coi như không có.
     const room = (hotel.rooms ?? []).find((r) => r.id === roomId);
     if (!room) {
         return (

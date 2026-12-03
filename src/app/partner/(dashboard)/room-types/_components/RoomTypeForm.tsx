@@ -113,7 +113,8 @@ export default function RoomTypeForm({
         try {
             await deleteRoomType(roomType.id);
             setInitial(values);
-            await onSaved();
+            // Không gọi onSaved ở đây: trang này sẽ loé "Không tìm thấy loại phòng" trước khi
+            // chuyển trang. Trang danh sách tự tải lại khi mở.
             router.push("/partner/room-types");
         } catch (err) {
             setError(err instanceof AdminApiError ? err.message : "Xoá loại phòng thất bại");

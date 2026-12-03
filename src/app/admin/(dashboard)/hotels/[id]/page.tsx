@@ -51,6 +51,16 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
     const [roomError, setRoomError] = useState("");
     const [roomSaving, setRoomSaving] = useState(false);
 
+    const toForm = (h: Hotel): HotelInput => ({
+        name: h.name,
+        address: h.address,
+        image: h.image,
+        latitude: h.latitude,
+        longitude: h.longitude,
+        wardId: h.ward?.id ?? "",
+    });
+
+    // Tải lần đầu: cả trang hiện "Đang tải...".
     const load = () => {
         setLoading(true);
         setLoadError("");
@@ -60,17 +70,25 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
                 setRoomTypes(rt);
                 setAmenities(a);
                 setViews(v);
-                setForm({
-                    name: h.name,
-                    address: h.address,
-                    image: h.image,
-                    latitude: h.latitude,
-                    longitude: h.longitude,
-                    wardId: h.ward?.id ?? "",
-                });
+                setForm(toForm(h));
             })
             .catch((e) => setLoadError(e instanceof AdminApiError ? e.message : "Không tải được khách sạn"))
             .finally(() => setLoading(false));
+    };
+
+    // Cập nhật ngầm sau khi thêm/sửa/xoá phòng, loại phòng: không bật loading (cả trang sẽ bị
+    // dựng lại, mất vị trí cuộn) và không đụng form khách sạn (có thể đang sửa dở).
+    const refresh = async () => {
+        try {
+            const [h, rt] = await Promise.all([getHotel(hotelId), listRoomTypes(hotelId)]);
+            setHotel(h);
+            setRoomTypes(rt);
+            setLoadError("");
+            return h;
+        } catch (e) {
+            setLoadError(e instanceof AdminApiError ? e.message : "Không tải lại được khách sạn");
+            return null;
+        }
     };
 
     useEffect(load, [hotelId]); // eslint-disable-line react-hooks/set-state-in-effect -- tải dữ liệu ban đầu từ API, một external system
@@ -86,7 +104,9 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
         setSaving(true);
         try {
             await updateHotel(hotelId, form);
-            load();
+            // Backend tự nối phường/tỉnh vào address -> lấy lại giá trị đã lưu.
+            const saved = await refresh();
+            if (saved) setForm(toForm(saved));
         } catch (e) {
             setFormError(e instanceof AdminApiError ? e.message : "Cập nhật thất bại");
         } finally {
@@ -116,7 +136,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
             await createRoom({ ...roomForm, hotelId });
             setRoomForm(EMPTY_ROOM);
             setShowAddRoom(false);
-            load();
+            await refresh();
         } catch (e) {
             setRoomError(e instanceof AdminApiError ? e.message : "Tạo phòng thất bại");
         } finally {
@@ -125,7 +145,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
     };
 
     if (loading) return <p className={styles.emptyState}>Đang tải...</p>;
-    if (loadError || !hotel || !form) return <p className={controls.error}>{loadError || "Không tìm thấy khách sạn"}</p>;
+    if (!hotel || !form) return <p className={controls.error}>{loadError || "Không tìm thấy khách sạn"}</p>;
 
     return (
         <div>
@@ -143,6 +163,8 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
                     Xoá khách sạn
                 </button>
             </div>
+
+            {loadError && <p className={controls.error}>{loadError}</p>}
 
             <div className={styles.stack}>
                 <form className={styles.card} onSubmit={handleSaveHotel}>
@@ -209,7 +231,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
                     rooms={hotel.rooms ?? []}
                     amenities={amenities}
                     views={views}
-                    onChanged={load}
+                    onChanged={refresh}
                 />
 
                 <div>
@@ -286,7 +308,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
 
                     <div className={styles.stack}>
                         {(hotel.rooms ?? []).map((room) => (
-                            <RoomCard key={room.id} room={room} roomTypes={roomTypes} onChanged={load} />
+                            <RoomCard key={room.id} room={room} roomTypes={roomTypes} onChanged={refresh} />
                         ))}
                         {(hotel.rooms?.length ?? 0) === 0 && <p className={styles.emptyState}>Chưa có phòng nào</p>}
                     </div>

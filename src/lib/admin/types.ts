@@ -68,7 +68,7 @@ export interface RoomUpdateInput {
   description: string;
 }
 
-// Body POST /hotels/{hotelId}/room-types và PUT /room-types/{id}.
+// Body POST /roomtype; PUT /roomtype gửi thêm roomTypeId.
 // amenityIds/viewIds là danh sách ĐẦY ĐỦ (BE thay thế, không cộng dồn).
 export interface RoomTypeInput {
   roomTypeName: string;

@@ -1,5 +1,4 @@
 import { escapeFilterValue } from "@/lib/api/filter";
-import { roomTypesFromRooms, type RoomWithLegacyFields } from "@/lib/hotels/roomType";
 import { adminDelete, adminGet, adminPost, adminPut } from "./apiClient";
 import type {
   Amenity,
@@ -89,19 +88,23 @@ export const updateRoom = (input: RoomUpdateInput) => adminPut<Room>("rooms", in
 // nếu panorama của phòng đang được hotspot Ở NGOÀI phòng (thường ở hành lang) trỏ tới
 // thì BE trả 409 kèm danh sách hotspot; cascade = true: xoá luôn, các hotspot đó biến mất theo.
 export const deleteRoom = (id: number, cascade = false) => adminDelete<void>(`rooms/${id}${cascade ? "?cascade=true" : ""}`);
-// ---- Room types (theo từng khách sạn — docs/ROOM_TYPE_API.md) ----
-// Owner/staff chỉ thao tác được loại phòng của hotel mình (BE trả 403 nếu khác).
-// Xoá loại còn phòng -> 409, phải chuyển/xoá các phòng đó trước.
-// Backend chưa có GET /hotels/{id}/room-types -> dựng từ phòng của GET /hotels/{id}
-// (xem roomTypesFromRooms: loại chưa có phòng nào sẽ không hiện).
+// ---- Room types ----
+// Backend đang chạy dùng danh mục loại phòng CHUNG ở /roomtype (không theo hotel như
+// docs/ROOM_TYPE_API.md) và không trả hotelId -> gắn hotelId đang quản lý vào cho đủ kiểu RoomType.
 export const listRoomTypes = async (hotelId: number): Promise<RoomType[]> => {
-  const hotel = await getHotel(hotelId);
-  return roomTypesFromRooms(hotelId, (hotel.rooms ?? []) as unknown as RoomWithLegacyFields[]);
+  const types = await adminGet<Omit<RoomType, "hotelId">[]>("roomtype");
+  return types.map((t) => ({ ...t, hotelId })).sort((a, b) => a.id - b.id);
 };
-export const createRoomType = (hotelId: number, input: RoomTypeInput) =>
-  adminPost<RoomType>(`hotels/${hotelId}/room-types`, input);
-export const updateRoomType = (id: number, input: RoomTypeInput) => adminPut<RoomType>(`room-types/${id}`, input);
-export const deleteRoomType = (id: number) => adminDelete<void>(`room-types/${id}`);
+export const getRoomType = (id: number) => adminGet<Omit<RoomType, "hotelId">>(`roomtype/${id}`);
+export const createRoomType = async (hotelId: number, input: RoomTypeInput): Promise<RoomType> => {
+  const created = await adminPost<Omit<RoomType, "hotelId">>("roomtype", input);
+  return { ...created, hotelId };
+};
+// Loại phòng dùng chung -> sửa ở đây áp cho phòng cùng loại ở MỌI khách sạn.
+export const updateRoomType = (id: number, input: RoomTypeInput) =>
+  adminPut<Omit<RoomType, "hotelId">>("roomtype", { roomTypeId: id, ...input });
+// Còn phòng (của bất kỳ khách sạn nào) thuộc loại này -> 409.
+export const deleteRoomType = (id: number) => adminDelete<void>(`roomtype/${id}`);
 
 // ---- Amenities ----
 // Xoá amenity trả về List<RoomType> (các loại phòng bị ảnh hưởng) chứ không phải

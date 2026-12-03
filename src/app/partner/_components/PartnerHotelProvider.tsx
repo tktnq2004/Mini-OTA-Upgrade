@@ -15,7 +15,7 @@ interface PartnerHotelValue {
 
 const PartnerHotelContext = createContext<PartnerHotelValue | null>(null);
 
-// Hotel mà owner/staff đang quản lý (GET /hotels/me, kèm rooms) — tải 1 lần cho cả cổng.
+// Hotel mà owner/staff đang quản lý (getMyHotel, kèm rooms) — tải 1 lần cho cả cổng.
 export function PartnerHotelProvider({ children }: { children: ReactNode }) {
     const [hotel, setHotel] = useState<Hotel | null>(null);
     const [error, setError] = useState("");
