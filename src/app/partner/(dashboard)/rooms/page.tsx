@@ -4,26 +4,25 @@ import { useState } from "react";
 import Link from "next/link";
 import controls from "@/styles/controls.module.css";
 import DiscountTag from "@/components/DiscountTag/DiscountTag";
-import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
-import type { Room } from "@/lib/admin/types";
+import type { ManagerRoom } from "@/lib/admin/types";
 import { formatVnd } from "@/lib/format";
-import { roomAmenities, roomCapacity } from "@/lib/hotels/roomType";
 import { discountsForRoom } from "@/lib/partner/roomDiscounts";
 import { todayIso } from "@/lib/searchFilters";
 import { usePartnerHotel } from "../../_components/PartnerHotelProvider";
 import { useHotelDiscounts } from "../../_lib/useHotelDiscounts";
+import { useRoomTypes } from "../../_lib/useRoomTypes";
 import styles from "../../partner.module.css";
 import page from "./rooms.module.css";
 
-type Filter = "all" | "noPhoto" | "discounted";
-// Số tiện nghi hiện tên trong bảng; phần còn lại gộp thành "+N".
-const AMENITIES_SHOWN = 3;
+type Filter = "all" | "maintenance" | "discounted";
 
-// Danh sách phòng dùng hết bề ngang — sửa/thêm phòng ở trang riêng (/partner/rooms/{id}, /new).
+// Phòng vật lý (101, 102...) của hotel — GET /rooms/me. Giá, sức chứa lấy từ loại phòng.
+// Sửa/thêm phòng ở trang riêng (/partner/rooms/{id}, /new).
 export default function PartnerRoomsPage() {
     const { hasPermission } = useAdminAccess();
     const { hotel, error } = usePartnerHotel();
+    const { roomTypes } = useRoomTypes();
     const { discounts, canRead: canSeeDiscounts } = useHotelDiscounts();
     const [today] = useState(todayIso);
     const [query, setQuery] = useState("");
@@ -33,16 +32,21 @@ export default function PartnerRoomsPage() {
     const canUpdate = hasPermission("ROOM_UPDATE_OWN");
 
     const allRooms = hotel?.rooms ?? [];
-    const roomDiscounts = (room: Room) => discountsForRoom(discounts, room.id, today);
-    const matchesFilter = (room: Room) =>
-        filter === "noPhoto" ? !room.thumbnail : filter === "discounted" ? roomDiscounts(room).length > 0 : true;
+    const typeOf = (room: ManagerRoom) => roomTypes?.find((t) => t.id === room.roomType?.id) ?? null;
+    const roomDiscounts = (room: ManagerRoom) => discountsForRoom(discounts, room.id, today);
+    const matchesFilter = (room: ManagerRoom) =>
+        filter === "maintenance"
+            ? room.status === "MAINTENANCE"
+            : filter === "discounted"
+              ? roomDiscounts(room).length > 0
+              : true;
     const rooms = allRooms.filter(
-        (r) => matchesFilter(r) && r.name.toLowerCase().includes(query.trim().toLowerCase())
+        (r) => matchesFilter(r) && r.roomNumber.toLowerCase().includes(query.trim().toLowerCase())
     );
 
     const filters: { key: Filter; label: string; count: number }[] = [
         { key: "all", label: "Tất cả", count: allRooms.length },
-        { key: "noPhoto", label: "Thiếu ảnh", count: allRooms.filter((r) => !r.thumbnail).length },
+        { key: "maintenance", label: "Bảo trì", count: allRooms.filter((r) => r.status === "MAINTENANCE").length },
         ...(canSeeDiscounts
             ? [{ key: "discounted" as const, label: "Đang giảm giá", count: allRooms.filter((r) => roomDiscounts(r).length > 0).length }]
             : []),
@@ -68,7 +72,7 @@ export default function PartnerRoomsPage() {
                 <input
                     type="search"
                     className={`${controls.input} ${styles.compactInput}`}
-                    placeholder="Tìm theo tên phòng"
+                    placeholder="Tìm theo số phòng"
                     aria-label="Tìm phòng"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -102,66 +106,44 @@ export default function PartnerRoomsPage() {
                             <thead>
                                 <tr>
                                     <th>Phòng</th>
-                                    <th className={styles.num}>Giá / đêm</th>
+                                    <th>Tầng</th>
                                     <th>Loại phòng</th>
-                                    <th>Tiện nghi</th>
-                                    <th>Ảnh</th>
+                                    <th className={styles.num}>Giá / đêm</th>
+                                    <th>Hướng nhìn</th>
+                                    <th>Trạng thái</th>
                                     {canSeeDiscounts && <th>Giảm giá</th>}
                                     <th aria-label="Thao tác" />
                                 </tr>
                             </thead>
                             <tbody>
                                 {rooms.map((room) => {
-                                    const amenities = roomAmenities(room);
-                                    const extra = amenities.length - AMENITIES_SHOWN;
+                                    const type = typeOf(room);
                                     const active = roomDiscounts(room);
                                     return (
                                         <tr key={room.id}>
                                             <td>
-                                                <Link href={`/partner/rooms/${room.id}`} className={page.roomCell}>
-                                                    {room.thumbnail ? (
-                                                        <ImageWithFallback
-                                                            src={room.thumbnail}
-                                                            alt=""
-                                                            className={page.thumb}
-                                                            fallbackClassName={page.thumbEmpty}
-                                                            fallback={<span>Lỗi ảnh</span>}
-                                                        />
-                                                    ) : (
-                                                        <span className={page.thumbEmpty}>Chưa có</span>
-                                                    )}
-                                                    <span>
-                                                        <span className={styles.cellMain}>{room.name}</span>
-                                                        <span className={styles.cellSub}>
-                                                            {room.roomType?.cancellationPolicy ? "Huỷ miễn phí" : "Không hoàn huỷ"}
-                                                        </span>
-                                                    </span>
+                                                <Link href={`/partner/rooms/${room.id}`} className={styles.cellMain}>
+                                                    {room.roomNumber}
                                                 </Link>
                                             </td>
-                                            <td className={styles.num}>{formatVnd(room.price)}</td>
+                                            <td>{room.floor ?? "—"}</td>
                                             <td>
                                                 {room.roomType ? (
                                                     <span>
-                                                        <span className={styles.cellMain}>{room.roomType.roomTypeName}</span>
-                                                        <span className={styles.cellSub}>Tối đa {roomCapacity(room)} khách</span>
+                                                        <span className={styles.cellMain}>{room.roomType.name}</span>
+                                                        {type && <span className={styles.cellSub}>Tối đa {type.capacity} khách</span>}
                                                     </span>
                                                 ) : (
                                                     <span className={`${styles.badge} ${styles.toneWarning}`}>Chưa gán loại</span>
                                                 )}
                                             </td>
-                                            <td className={page.muted}>
-                                                {amenities.length === 0
-                                                    ? "—"
-                                                    : amenities
-                                                          .slice(0, AMENITIES_SHOWN)
-                                                          .map((a) => a.name)
-                                                          .join(", ") + (extra > 0 ? ` +${extra}` : "")}
-                                            </td>
+                                            <td className={styles.num}>{type ? formatVnd(type.price) : "—"}</td>
+                                            <td className={page.muted}>{room.views.map((v) => v.name).join(", ") || "—"}</td>
                                             <td>
-                                                {room.thumbnail ? (
-                                                    <span className={page.muted}>Có ảnh đại diện</span>
+                                                {room.status === "MAINTENANCE" ? (
+                                                    <span className={`${styles.badge} ${styles.toneWarning}`}>Bảo trì</span>
                                                 ) : (
-                                                    <span className={`${styles.badge} ${styles.toneWarning}`}>Thiếu ảnh đại diện</span>
+                                                    <span className={`${styles.badge} ${styles.toneSuccess}`}>Hoạt động</span>
                                                 )}
                                             </td>
                                             {canSeeDiscounts && (

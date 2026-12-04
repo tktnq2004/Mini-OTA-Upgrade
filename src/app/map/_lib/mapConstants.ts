@@ -1,4 +1,4 @@
-export const VIETNAM_CENTER: [number, number] = [106.7009, 10.7769];
+export const VIETNAM_CENTER: [number, number] = [-122.13440878853557,37.71850767059048];
 export const VIETNAM_ZOOM = 12.5;
 export const PROVINCE_ZOOM = 12;
 export const WARD_ZOOM = 14;

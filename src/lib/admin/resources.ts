@@ -8,15 +8,13 @@ import type {
   DiscountInput,
   Hotel,
   HotelInput,
+  ManagerRoom,
+  ManagerRoomType,
   Paginated,
   Permission,
   Role,
   RoleInput,
   Room,
-  RoomInput,
-  RoomType,
-  RoomTypeInput,
-  RoomUpdateInput,
   UserInput,
   View,
 } from "./types";
@@ -81,30 +79,41 @@ export const listProvinces = () => adminGet<{ id: string; name: string }[]>("pro
 export const listWardsByProvinceId = (provinceId: string) =>
   adminGet<{ id: string; name: string }[]>(`wards/provinces/${encodeURIComponent(provinceId)}`);
 
-export const createRoom = (input: RoomInput) => adminPost<Room>("rooms", input);
-export const getRoom = (id: number) => adminGet<Room>(`rooms/${id}`);
-export const updateRoom = (input: RoomUpdateInput) => adminPut<Room>("rooms", input);
-// Xoá phòng kéo theo toàn bộ ảnh (thumbnail + panorama) của phòng. cascade = false:
-// nếu panorama của phòng đang được hotspot Ở NGOÀI phòng (thường ở hành lang) trỏ tới
-// thì BE trả 409 kèm danh sách hotspot; cascade = true: xoá luôn, các hotspot đó biến mất theo.
-export const deleteRoom = (id: number, cascade = false) => adminDelete<void>(`rooms/${id}${cascade ? "?cascade=true" : ""}`);
 // ---- Room types ----
-// Backend đang chạy dùng danh mục loại phòng CHUNG ở /roomtype (không theo hotel như
-// docs/ROOM_TYPE_API.md) và không trả hotelId -> gắn hotelId đang quản lý vào cho đủ kiểu RoomType.
-export const listRoomTypes = async (hotelId: number): Promise<RoomType[]> => {
-  const types = await adminGet<Omit<RoomType, "hotelId">[]>("roomtype");
-  return types.map((t) => ({ ...t, hotelId })).sort((a, b) => a.id - b.id);
+// Thêm/sửa/xoá loại phòng chỉ có ở /api/manager/room-types (chủ khách sạn, xem lib/partner/resources).
+// Admin chỉ xem được qua API công khai.
+export const listHotelRoomTypes = (hotelId: number) => adminGet<ManagerRoomType[]>(`hotels/${hotelId}/room-types`);
+
+// Phòng của hotel (kể cả đang bảo trì) ghép thông tin loại phòng -> Room kiểu cũ (tên, giá, loại)
+// cho các màn admin đang dùng: trình sửa tour, chọn phòng cho khuyến mãi.
+export const getHotelWithTypedRooms = async (hotelId: number): Promise<{ hotel: Hotel; rooms: Room[] }> => {
+  const [hotel, types] = await Promise.all([getHotel(hotelId), listHotelRoomTypes(hotelId)]);
+  const rooms = (hotel.rooms ?? []).map((r) => roomWithType(r, types.find((t) => t.id === r.roomType?.id), hotelId));
+  return { hotel, rooms };
 };
-export const getRoomType = (id: number) => adminGet<Omit<RoomType, "hotelId">>(`roomtype/${id}`);
-export const createRoomType = async (hotelId: number, input: RoomTypeInput): Promise<RoomType> => {
-  const created = await adminPost<Omit<RoomType, "hotelId">>("roomtype", input);
-  return { ...created, hotelId };
-};
-// Loại phòng dùng chung -> sửa ở đây áp cho phòng cùng loại ở MỌI khách sạn.
-export const updateRoomType = (id: number, input: RoomTypeInput) =>
-  adminPut<Omit<RoomType, "hotelId">>("roomtype", { roomTypeId: id, ...input });
-// Còn phòng (của bất kỳ khách sạn nào) thuộc loại này -> 409.
-export const deleteRoomType = (id: number) => adminDelete<void>(`roomtype/${id}`);
+
+function roomWithType(room: ManagerRoom, type: ManagerRoomType | undefined, hotelId: number): Room {
+  return {
+    id: room.id,
+    name: `Phòng ${room.roomNumber}`,
+    price: type?.price ?? 0,
+    thumbnail: type?.thumbnail ?? "",
+    description: type?.description ?? "",
+    roomType: type
+      ? {
+          id: type.id,
+          hotelId,
+          roomTypeName: type.name,
+          capacity: type.capacity,
+          allowSmoking: type.allowSmoking,
+          allowPets: type.allowPets,
+          cancellationPolicy: type.cancellationPolicy,
+          amenities: type.amenities,
+          views: room.views,
+        }
+      : null,
+  };
+}
 
 // ---- Amenities ----
 // Xoá amenity trả về List<RoomType> (các loại phòng bị ảnh hưởng) chứ không phải

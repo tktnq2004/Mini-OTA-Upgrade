@@ -76,6 +76,11 @@ export function getAdminApiBaseUrl(): string {
   return base.replace(/\/+$/, "");
 }
 
+// ADMIN_API_BASE_URL trỏ tới .../api/v1; API manager nằm ở .../api/manager cùng server.
+export function getManagerApiBaseUrl(): string {
+  return getAdminApiBaseUrl().replace(/\/v1$/, "/manager");
+}
+
 export interface RefreshResult {
   accessToken: string;
   accessMaxAge: number;

@@ -1,6 +1,7 @@
 import { getApiBaseUrl } from "./config";
 import { unwrapResponse } from "@/lib/api/public";
-import type { Hotel, Room } from "./types";
+import { collectHotelRooms, roomFromDetail, type RoomDetailDTO } from "./roomType";
+import type { Hotel, Paginated, Room } from "./types";
 
 async function backendGet<T>(path: string): Promise<T | null> {
   const res = await fetch(`${getApiBaseUrl()}/${path}`, { cache: "no-store" });
@@ -12,7 +13,16 @@ async function backendGet<T>(path: string): Promise<T | null> {
 // backend server-to-server, không qua proxy /api/public (không cần, không
 // có CORS ở server-to-server, đỡ 1 lượt round-trip).
 export const getHotelServer = (id: number) => backendGet<Hotel>(`hotels/${id}`);
-export const getRoomServer = (id: number) => backendGet<Room>(`rooms/${id}`);
+// GET /rooms/{id} trả phòng vật lý lồng loại phòng (ResRoomDetailDTO) -> đổi sang Room cũ.
+export const getRoomServer = async (id: number, hotelId?: number): Promise<Room | null> => {
+  const dto = await backendGet<RoomDetailDTO>(`rooms/${id}`);
+  return dto ? roomFromDetail(dto, hotelId) : null;
+};
+
+// Mọi phòng của 1 hotel — GET /hotel/{id}/rooms. rooms[] trong GET /hotels/{id} giờ chỉ có số
+// phòng/tầng (không giá, không ảnh) nên trang khách sạn lấy phòng từ đây.
+export const getHotelRoomsServer = (hotelId: number) =>
+  collectHotelRooms(hotelId, (path) => backendGet<Paginated<RoomDetailDTO>>(path));
 
 // Room không mang hotelId (JsonIgnore) và backend chưa có API tra ngược
 // room -> hotel, nên dựng map từ danh sách khách sạn (mỗi hotel kèm rooms[].id)

@@ -1,4 +1,4 @@
-import type { HotelBase, LegacyRole, RoomBase, RoomImage } from "@/lib/api/types";
+import type { Amenity, HotelBase, LegacyRole, RoomBase, RoomImage, View } from "@/lib/api/types";
 
 // Kiểu dùng chung với phía khách — khai báo ở lib/api/types.ts.
 export type {
@@ -24,7 +24,10 @@ export interface AdminSessionUser {
 // Hotel trả về từ POST/PUT /hotels là entity thô, CÓ thêm field audit.
 // Gộp chung 1 interface, các field audit để optional cho khớp cả 2 trường hợp.
 export interface Hotel extends HotelBase {
-  rooms?: Room[];
+  // Phòng vật lý (số phòng, tầng, trạng thái) — giá/ảnh nằm ở loại phòng.
+  rooms?: ManagerRoom[];
+  // Tiện nghi chung của khách sạn (scope HOTEL).
+  amenities?: Amenity[];
   createdAt?: string;
   createdBy?: string;
   updatedAt?: string;
@@ -48,36 +51,61 @@ export interface Room extends RoomBase {
   images?: RoomImage[];
 }
 
-// Body POST /rooms. roomTypeId phải là loại phòng của chính hotelId (BE trả 400 nếu khác).
-export interface RoomInput {
-  hotelId: number;
-  roomTypeId: number;
+// Loại phòng của hotel người gọi — GET/POST/PUT /api/manager/room-types (ResRoomTypeDTO).
+// Giá, sức chứa, chính sách, mô tả, ảnh, tiện nghi (scope ROOM) nằm ở loại; hướng nhìn nằm ở
+// từng phòng (views = các hướng nhìn của phòng thuộc loại, chỉ đọc).
+export interface ManagerRoomType {
+  id: number;
   name: string;
   price: number;
-  thumbnail: string;
-  description: string;
-}
-
-// Body PUT /rooms. roomTypeId bỏ trống = giữ loại hiện tại; thumbnail bỏ trống = giữ ảnh cũ.
-export interface RoomUpdateInput {
-  roomId: number;
-  roomTypeId?: number;
-  name: string;
-  price: number;
-  thumbnail?: string;
-  description: string;
-}
-
-// Body POST /roomtype; PUT /roomtype gửi thêm roomTypeId.
-// amenityIds/viewIds là danh sách ĐẦY ĐỦ (BE thay thế, không cộng dồn).
-export interface RoomTypeInput {
-  roomTypeName: string;
   capacity: number;
   allowSmoking: boolean;
   allowPets: boolean;
   cancellationPolicy: boolean;
+  description: string | null;
+  thumbnail: string | null;
+  images: string[];
+  amenities: Amenity[];
+  views: View[];
+  totalRooms: number;
+  // Chỉ có ở API công khai khi gửi checkIn + checkOut.
+  availableRooms: number | null;
+}
+
+// Body POST /api/manager/room-types và PUT /api/manager/room-types/{id} (PUT thay TOÀN BỘ:
+// images/amenityIds gửi thiếu là mất). Không có hotelId — backend lấy từ token.
+export interface ManagerRoomTypeInput {
+  name: string;
+  price: number;
+  capacity: number;
+  allowSmoking: boolean;
+  allowPets: boolean;
+  cancellationPolicy: boolean;
+  description: string;
+  thumbnail: string;
+  images: string[];
   amenityIds: number[];
+}
+
+// Phòng vật lý (101, 102...) — ResRoomDTO của /api/manager/rooms và GET /rooms/me. Giá, ảnh,
+// tiện nghi, sức chứa nằm ở loại phòng; phòng chỉ có số phòng, tầng, trạng thái, hướng nhìn.
+export type RoomStatus = "AVAILABLE" | "MAINTENANCE";
+export interface ManagerRoom {
+  id: number;
+  roomNumber: string;
+  floor: number | null;
+  status: RoomStatus;
+  roomType: { id: number; name: string } | null;
+  views: View[];
+}
+
+// Body POST /api/manager/rooms và PUT /api/manager/rooms/{id} (PUT thay toàn bộ viewIds).
+export interface ManagerRoomInput {
+  roomNumber: string;
+  floor: number | null;
+  roomTypeId: number;
   viewIds: number[];
+  status: RoomStatus;
 }
 
 // fullName/username/phone vẫn khai báo nullable vì tài khoản seed/tạo qua

@@ -1,22 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { listAmenities, listViews } from "@/lib/admin/resources";
-import type { Amenity, View } from "@/lib/admin/types";
+import type { Amenity } from "@/lib/admin/types";
+import { listRoomAmenities } from "@/lib/partner/resources";
 
-// Danh mục tiện nghi + hướng nhìn dùng chung mọi hotel (admin quản lý) — để chọn cho loại phòng.
+// Danh mục tiện nghi trong phòng (scope ROOM, admin quản lý) — để chọn cho loại phòng.
+// Hướng nhìn giờ gán cho từng phòng, không còn ở loại phòng.
 export function useRoomCatalog() {
     const [amenities, setAmenities] = useState<Amenity[]>([]);
-    const [views, setViews] = useState<View[]>([]);
 
     useEffect(() => {
-        Promise.all([listAmenities(), listViews()])
-            .then(([a, v]) => {
-                setAmenities(a);
-                setViews(v);
-            })
+        listRoomAmenities()
+            .then(setAmenities)
             .catch(() => undefined);
     }, []);
 
-    return { amenities, views };
+    return { amenities };
 }

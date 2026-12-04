@@ -10,6 +10,7 @@ import { addDaysIso, todayIso } from "@/lib/searchFilters";
 import { usePartnerHotel } from "../_components/PartnerHotelProvider";
 import StatusBadge from "../_components/StatusBadge";
 import { usePartnerBookings } from "../_lib/usePartnerBookings";
+import { useRoomTypes } from "../_lib/useRoomTypes";
 import styles from "../partner.module.css";
 
 const NEW_BOOKING_DAYS = 7;
@@ -19,6 +20,7 @@ export default function PartnerDashboardPage() {
     const { hasPermission } = useAdminAccess();
     const { hotel } = usePartnerHotel();
     const { bookings, loading, error } = usePartnerBookings();
+    const { roomTypes } = useRoomTypes();
     const [today] = useState(todayIso);
     const [todayLabel] = useState(() =>
         new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })
@@ -34,16 +36,16 @@ export default function PartnerDashboardPage() {
     const pending = bookings.filter((b) => b.paymentStatus === "Pending" && stageOf(b, today) !== "departed");
     const paidArrivals = arrivals.filter((b) => b.paymentStatus === "Completed").length;
 
-    // Việc cần làm: thiếu ảnh làm trang khách sạn kém hấp dẫn.
-    const roomsWithoutPhoto = (hotel?.rooms ?? []).filter((r) => !r.thumbnail);
+    // Việc cần làm: thiếu ảnh làm trang khách sạn kém hấp dẫn. Ảnh phòng giờ đặt ở loại phòng.
+    const typesWithoutPhoto = (roomTypes ?? []).filter((t) => !t.thumbnail);
     const canEditHotel = hasPermission("HOTEL_UPDATE_OWN");
-    const canEditRooms = hasPermission("ROOM_UPDATE_OWN");
+    const canEditRoomTypes = hasPermission("ROOM_TYPE_UPDATE");
     const todos = [
         hotel && !hotel.image && canEditHotel
             ? { text: "Khách sạn chưa có ảnh đại diện", href: "/partner/hotel", action: "Thêm ảnh" }
             : null,
-        roomsWithoutPhoto.length > 0 && canEditRooms
-            ? { text: `${roomsWithoutPhoto.length} phòng chưa có ảnh đại diện`, href: "/partner/rooms", action: "Sửa" }
+        typesWithoutPhoto.length > 0 && canEditRoomTypes
+            ? { text: `${typesWithoutPhoto.length} loại phòng chưa có ảnh đại diện`, href: "/partner/room-types", action: "Sửa" }
             : null,
     ].filter((t) => t !== null);
 

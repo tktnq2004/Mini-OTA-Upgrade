@@ -4,7 +4,6 @@ import { use } from "react";
 import Link from "next/link";
 import controls from "@/styles/controls.module.css";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
-import { usePartnerHotel } from "../../../_components/PartnerHotelProvider";
 import { useRoomCatalog } from "../../../_lib/useRoomCatalog";
 import { useRoomTypes } from "../../../_lib/useRoomTypes";
 import styles from "../../../partner.module.css";
@@ -14,13 +13,11 @@ export default function PartnerRoomTypePage({ params }: { params: Promise<{ id: 
     const { id } = use(params);
     const typeId = Number(id);
     const { hasPermission } = useAdminAccess();
-    const { hotel, error: hotelError } = usePartnerHotel();
-    const { amenities, views } = useRoomCatalog();
-    const { roomTypes, error, reload } = useRoomTypes(hotel?.id);
+    const { amenities } = useRoomCatalog();
+    const { roomTypes, error, reload } = useRoomTypes();
 
-    const loadError = hotelError || error;
-    if (loadError) return <p className={controls.error}>{loadError}</p>;
-    if (!hotel || !roomTypes) return <p className={styles.empty}>Đang tải...</p>;
+    if (error) return <p className={controls.error}>{error}</p>;
+    if (!roomTypes) return <p className={styles.empty}>Đang tải...</p>;
 
     // Chỉ tra trong loại phòng của hotel mình — id của hotel khác coi như không có.
     const roomType = roomTypes.find((t) => t.id === typeId);
@@ -38,11 +35,8 @@ export default function PartnerRoomTypePage({ params }: { params: Promise<{ id: 
     return (
         <RoomTypeForm
             key={roomType.id}
-            hotelId={hotel.id}
             roomType={roomType}
-            rooms={(hotel.rooms ?? []).filter((r) => r.roomType?.id === roomType.id)}
             amenities={amenities}
-            views={views}
             onSaved={reload}
             canEdit={hasPermission("ROOM_TYPE_UPDATE")}
             canDelete={hasPermission("ROOM_TYPE_DELETE")}

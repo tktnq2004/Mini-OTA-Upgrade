@@ -17,6 +17,15 @@ describe("parseServerDateTime", () => {
         expect(iso(parseServerDateTime("2026-11-15T08:53:11.169Z"))).toBe("2026-11-15T08:53:11.169Z");
         expect(iso(parseServerDateTime("2026-11-15T15:53:11+07:00"))).toBe("2026-11-15T08:53:11.000Z");
     });
+    it("theo múi giờ server cấu hình (IANA), đúng cả giờ mùa hè", () => {
+        // Los Angeles: tháng 11 là PST (UTC-8), tháng 7 là PDT (UTC-7).
+        expect(iso(parseServerDateTime("2026-11-15T15:53:11", "America/Los_Angeles"))).toBe("2026-11-15T23:53:11.000Z");
+        expect(iso(parseServerDateTime("2026-07-15T15:53:11", "America/Los_Angeles"))).toBe("2026-07-15T22:53:11.000Z");
+        expect(iso(parseServerDateTime("2026-11-15T15:53:11", "UTC"))).toBe("2026-11-15T15:53:11.000Z");
+    });
+    it("múi giờ cấu hình sai -> dùng giờ Việt Nam", () => {
+        expect(iso(parseServerDateTime("2026-11-15T15:53:11", "Not/AZone"))).toBe("2026-11-15T08:53:11.000Z");
+    });
     it("rỗng / không hợp lệ -> NaN", () => {
         expect(parseServerDateTime(null)).toBeNaN();
         expect(parseServerDateTime(undefined)).toBeNaN();

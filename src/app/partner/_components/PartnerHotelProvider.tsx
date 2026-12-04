@@ -2,12 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { AdminApiError } from "@/lib/admin/apiClient";
-import type { Hotel } from "@/lib/admin/types";
-import { getMyHotel } from "@/lib/partner/resources";
+import { getMyHotel, type PartnerHotel } from "@/lib/partner/resources";
 
 interface PartnerHotelValue {
     // null khi đang tải lần đầu hoặc lỗi.
-    hotel: Hotel | null;
+    hotel: PartnerHotel | null;
     error: string;
     // Tải lại sau khi sửa hotel/phòng — sidebar và các trang dùng chung 1 bản.
     reload: () => Promise<void>;
@@ -17,7 +16,7 @@ const PartnerHotelContext = createContext<PartnerHotelValue | null>(null);
 
 // Hotel mà owner/staff đang quản lý (getMyHotel, kèm rooms) — tải 1 lần cho cả cổng.
 export function PartnerHotelProvider({ children }: { children: ReactNode }) {
-    const [hotel, setHotel] = useState<Hotel | null>(null);
+    const [hotel, setHotel] = useState<PartnerHotel | null>(null);
     const [error, setError] = useState("");
 
     const reload = useCallback(async () => {

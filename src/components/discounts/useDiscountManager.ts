@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
 import { AdminApiError } from "@/lib/admin/apiClient";
-import { createDiscount, deleteDiscount, getHotel, listDiscounts, listHotels, updateDiscount } from "@/lib/admin/resources";
+import { createDiscount, deleteDiscount, getHotelWithTypedRooms, listDiscounts, listHotels, updateDiscount } from "@/lib/admin/resources";
 import type { Discount, DiscountInput, Hotel, Room } from "@/lib/admin/types";
 import { todayIso } from "@/lib/searchFilters";
 import { EMPTY_FORM, toInput, validate } from "./discountRules";
@@ -26,15 +26,15 @@ export function useDiscountManager() {
     // Admin hệ thống: cần danh sách hotel cho bộ lọc + dropdown của form (lấy
     // 1 trang lớn giống trang Người dùng). Owner/staff: chỉ hotel của mình.
     const [hotels, setHotels] = useState<Hotel[]>([]);
-    // Phòng theo từng hotel, tải lười khi mở form (GET /hotels/{id} có sẵn rooms).
+    // Phòng theo từng hotel (kèm giá của loại phòng), tải lười khi mở form.
     const [roomsByHotel, setRoomsByHotel] = useState<Record<number, Room[]>>({});
 
     const loadRooms = (hotelId: number) => {
         if (roomsByHotel[hotelId]) return;
-        getHotel(hotelId)
-            .then((h) => {
-                setRoomsByHotel((prev) => ({ ...prev, [hotelId]: h.rooms ?? [] }));
-                if (!isSuperAdmin) setHotels([h]);
+        getHotelWithTypedRooms(hotelId)
+            .then(({ hotel, rooms }) => {
+                setRoomsByHotel((prev) => ({ ...prev, [hotelId]: rooms }));
+                if (!isSuperAdmin) setHotels([hotel]);
             })
             .catch(() => setRoomsByHotel((prev) => ({ ...prev, [hotelId]: [] })));
     };

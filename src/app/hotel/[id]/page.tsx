@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getHotelServer } from "@/lib/hotels/server";
+import { getHotelRoomsServer, getHotelServer } from "@/lib/hotels/server";
 import { getHotelThumbnailServer, getRoomThumbnailsByIds } from "@/lib/media/server";
 import { getTourServer } from "@/lib/tour/server";
 import HotelDetail from "./HotelDetail";
@@ -30,11 +30,13 @@ export async function generateMetadata({ params }: HotelPageProps): Promise<Meta
 
 export default async function HotelPage({ params }: HotelPageProps) {
     const { id } = await params;
-    const hotel = await getHotelServer(Number(id));
+    const [hotelData, rooms] = await Promise.all([getHotelServer(Number(id)), getHotelRoomsServer(Number(id))]);
 
-    if (!hotel) {
+    if (!hotelData) {
         notFound();
     }
+    // Phòng (kèm giá, ảnh, sức chứa của loại phòng) lấy từ GET /hotel/{id}/rooms.
+    const hotel = { ...hotelData, rooms: rooms ?? [] };
 
     // Ảnh thật (admin upload qua R2) ưu tiên hơn field image/thumbnail cũ —
     // xem HotelDetail/RoomCard: rơi về ảnh cũ nếu hotel/room này chưa có ảnh

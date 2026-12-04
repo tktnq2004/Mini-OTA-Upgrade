@@ -3,8 +3,8 @@
 import Link from "next/link";
 import controls from "@/styles/controls.module.css";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
+import { formatVnd } from "@/lib/format";
 import { roomTypePolicyLabels } from "@/lib/hotels/roomType";
-import { usePartnerHotel } from "../../_components/PartnerHotelProvider";
 import { useRoomTypes } from "../../_lib/useRoomTypes";
 import styles from "../../partner.module.css";
 
@@ -15,13 +15,11 @@ const AMENITIES_SHOWN = 3;
 // cho mọi phòng thuộc loại. Sửa/thêm ở trang riêng (/partner/room-types/{id}, /new).
 export default function PartnerRoomTypesPage() {
     const { hasPermission } = useAdminAccess();
-    const { hotel, error: hotelError } = usePartnerHotel();
-    const { roomTypes, error } = useRoomTypes(hotel?.id);
+    const { roomTypes, error } = useRoomTypes();
 
     const canCreate = hasPermission("ROOM_TYPE_CREATE");
     const canUpdate = hasPermission("ROOM_TYPE_UPDATE");
-    const roomCount = (typeId: number) => (hotel?.rooms ?? []).filter((r) => r.roomType?.id === typeId).length;
-    const loadError = hotelError || error;
+    const loadError = error;
 
     return (
         <div>
@@ -30,7 +28,7 @@ export default function PartnerRoomTypesPage() {
                     <h1 className={styles.title}>Loại phòng</h1>
                     <p className={styles.subtitle}>
                         {roomTypes ? `${roomTypes.length} loại.` : "…"} Mọi phòng cùng loại dùng chung sức chứa, chính
-                        sách, tiện nghi và hướng nhìn.
+                        sách, tiện nghi và giá.
                     </p>
                 </div>
                 {canCreate && (
@@ -53,6 +51,7 @@ export default function PartnerRoomTypesPage() {
                             <thead>
                                 <tr>
                                     <th>Loại phòng</th>
+                                    <th>Giá / đêm</th>
                                     <th>Sức chứa</th>
                                     <th>Chính sách</th>
                                     <th>Tiện nghi</th>
@@ -67,12 +66,13 @@ export default function PartnerRoomTypesPage() {
                                         <tr key={t.id}>
                                             <td>
                                                 <Link href={`/partner/room-types/${t.id}`} className={styles.cellMain}>
-                                                    {t.roomTypeName}
+                                                    {t.name}
                                                 </Link>
                                                 {t.views.length > 0 && (
                                                     <span className={styles.cellSub}>{t.views.map((v) => v.name).join(", ")}</span>
                                                 )}
                                             </td>
+                                            <td>{formatVnd(t.price)}</td>
                                             <td>Tối đa {t.capacity} khách</td>
                                             <td className={styles.muted}>{roomTypePolicyLabels(t).join(" · ")}</td>
                                             <td className={styles.muted}>
@@ -83,7 +83,7 @@ export default function PartnerRoomTypesPage() {
                                                           .map((a) => a.name)
                                                           .join(", ") + (extra > 0 ? ` +${extra}` : "")}
                                             </td>
-                                            <td className={styles.num}>{roomCount(t.id)}</td>
+                                            <td className={styles.num}>{t.totalRooms}</td>
                                             <td>
                                                 <Link href={`/partner/room-types/${t.id}`} className={styles.link}>
                                                     {canUpdate ? "Sửa" : "Xem"}

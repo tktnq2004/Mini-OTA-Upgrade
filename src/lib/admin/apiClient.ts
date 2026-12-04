@@ -19,8 +19,12 @@ export function conflictLines(e: AdminApiError): string[] {
   return [typeof err === "string" ? err : e.message];
 }
 
-export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/admin/${path}`, {
+export const adminFetch = <T>(path: string, init?: RequestInit) => proxyFetch<T>(`/api/admin/${path}`, init);
+// API /api/manager/** của backend (chủ/nhân viên khách sạn) — cùng phiên đăng nhập.
+export const managerFetch = <T>(path: string, init?: RequestInit) => proxyFetch<T>(`/api/manager/${path}`, init);
+
+async function proxyFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     credentials: "same-origin",
@@ -45,3 +49,10 @@ export const adminPost = <T>(path: string, body: unknown) =>
 export const adminPut = <T>(path: string, body: unknown) =>
   adminFetch<T>(path, { method: "PUT", body: JSON.stringify(body) });
 export const adminDelete = <T>(path: string) => adminFetch<T>(path, { method: "DELETE" });
+
+export const managerGet = <T>(path: string) => managerFetch<T>(path, { method: "GET" });
+export const managerPost = <T>(path: string, body: unknown) =>
+  managerFetch<T>(path, { method: "POST", body: JSON.stringify(body) });
+export const managerPut = <T>(path: string, body: unknown) =>
+  managerFetch<T>(path, { method: "PUT", body: JSON.stringify(body) });
+export const managerDelete = <T>(path: string) => managerFetch<T>(path, { method: "DELETE" });

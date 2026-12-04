@@ -17,7 +17,7 @@ export default function PartnerRoomPage({ params }: { params: Promise<{ id: stri
     const roomId = Number(id);
     const { hasPermission } = useAdminAccess();
     const { hotel, error } = usePartnerHotel();
-    const { roomTypes } = useRoomTypes(hotel?.id);
+    const { roomTypes } = useRoomTypes();
     const { discounts } = useHotelDiscounts();
     const [today] = useState(todayIso);
 
@@ -39,8 +39,8 @@ export default function PartnerRoomPage({ params }: { params: Promise<{ id: stri
 
     return (
         <RoomForm
-            // key: dữ liệu phòng đổi (sau khi lưu ở nơi khác / tạo xong) thì form khởi tạo lại.
-            key={`${room.id}-${room.updatedAt ?? ""}`}
+            // key: mở phòng khác thì form khởi tạo lại.
+            key={room.id}
             hotelId={hotel.id}
             room={room}
             roomTypes={roomTypes}

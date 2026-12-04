@@ -10,8 +10,8 @@ import { TourKindIcon } from "@/components/panorama/TourIcons";
 import { formatVnd } from "@/lib/format";
 import { FLOOR_PITCH, changesFloor, resolveNavKind } from "@/lib/tour/navKind";
 import { AdminApiError } from "@/lib/admin/apiClient";
-import { getHotel } from "@/lib/admin/resources";
-import type { Hotel } from "@/lib/admin/types";
+import { getHotelWithTypedRooms } from "@/lib/admin/resources";
+import type { Room } from "@/lib/admin/types";
 import { saveHotspots, syncTour, updateScene } from "@/lib/tour/resources";
 import { carryYaw, normalizeYaw, yawPitchToVector } from "@/lib/tour/geometry";
 import type { HotspotInput, TourScene, UpdateSceneInput } from "@/lib/tour/types";
@@ -55,7 +55,8 @@ const PLACING_HINT: Record<PlaceTool, string> = {
 export default function TourEditor({ hotelId }: { hotelId: number }) {
   const router = useRouter();
 
-  const [hotel, setHotel] = useState<Hotel | null>(null);
+  const [hotelName, setHotelName] = useState("");
+  const [rooms, setRooms] = useState<Room[]>([]);
   const [scenes, setScenes] = useState<TourScene[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -80,7 +81,6 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
   const skipUnloadRef = useRef(false);
   const refreshingRef = useRef(false);
 
-  const rooms = useMemo(() => hotel?.rooms ?? [], [hotel]);
   const roomOrder = useMemo(() => rooms.map((r) => r.id), [rooms]);
   const issues = useMemo(() => computeIssues(scenes, rooms), [scenes, rooms]);
   const selectedScene = scenes.find((s) => s.id === selectedId) ?? null;
@@ -108,8 +108,9 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
 
   // Đồng bộ với server (BE tự sinh scene cho ảnh mới upload) mà KHÔNG đụng vào bản nháp đang sửa.
   const reloadData = useCallback(async () => {
-    const [h, tour] = await Promise.all([getHotel(hotelId), syncTour(hotelId)]);
-    setHotel(h);
+    const [{ hotel, rooms: r }, tour] = await Promise.all([getHotelWithTypedRooms(hotelId), syncTour(hotelId)]);
+    setHotelName(hotel.name);
+    setRooms(r);
     setScenes(tour.scenes);
     return tour;
   }, [hotelId]);
@@ -491,7 +492,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
   return (
     <div className={styles.root}>
       <EditorTopBar
-        hotelName={hotel?.name ?? ""}
+        hotelName={hotelName}
         sceneName={selectedScene?.nameVi ?? null}
         tools={<ToolGroup tool={activeTool} onChange={handleToolChange} disabled={preview || !selectedScene} mapOpen={mapOpen} onOpenMap={() => setMapOpen(true)} />}
         dirty={dirty}

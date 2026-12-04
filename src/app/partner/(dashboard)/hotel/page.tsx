@@ -9,11 +9,13 @@ import ThumbnailUploader from "@/components/media/ThumbnailUploader";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import { updateHotel } from "@/lib/admin/resources";
-import type { Hotel, HotelInput } from "@/lib/admin/types";
+import type { HotelInput } from "@/lib/admin/types";
+import type { PartnerHotel } from "@/lib/partner/resources";
 import { usePartnerHotel } from "../../_components/PartnerHotelProvider";
 import styles from "../../partner.module.css";
+import HotelAmenitiesSection from "./_components/HotelAmenitiesSection";
 
-const toInput = (h: Hotel): HotelInput => ({
+const toInput = (h: PartnerHotel): HotelInput => ({
     name: h.name,
     address: h.address,
     image: h.image,
@@ -32,7 +34,7 @@ export default function PartnerHotelPage() {
     return <HotelEditor key={hotel.updatedAt ?? hotel.id} hotel={hotel} />;
 }
 
-function HotelEditor({ hotel }: { hotel: Hotel }) {
+function HotelEditor({ hotel }: { hotel: PartnerHotel }) {
     const { hasPermission } = useAdminAccess();
     const { reload } = usePartnerHotel();
     const canEdit = hasPermission("HOTEL_UPDATE_OWN");
@@ -138,6 +140,8 @@ function HotelEditor({ hotel }: { hotel: Hotel }) {
                         </div>
                     )}
                 </form>
+
+                <HotelAmenitiesSection current={hotel.amenities ?? []} canEdit={canEdit} />
 
                 {canEdit && (
                     <div className={styles.split}>

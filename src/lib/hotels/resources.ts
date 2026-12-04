@@ -2,7 +2,7 @@
 
 import { escapeFilterValue } from "@/lib/api/filter";
 import { publicGet } from "@/lib/api/public";
-import { roomTypesFromRooms, type RoomWithLegacyFields } from "./roomType";
+import { collectHotelRooms, roomFromDetail, roomTypesFromRooms, type RoomDetailDTO, type RoomWithLegacyFields } from "./roomType";
 import type { Amenity, Hotel, Paginated, Review, Room, RoomType, View } from "./types";
 
 export interface ListHotelsParams {
@@ -44,8 +44,17 @@ export function listNearbyHotels({ lat, lng, radiusKm, query }: NearbyHotelsPara
   return publicGet<Hotel[]>(`hotels/nearby?${params.toString()}`);
 }
 
-export const getHotel = (id: number) => publicGet<Hotel>(`hotels/${id}`);
-export const getRoom = (id: number) => publicGet<Room>(`rooms/${id}`);
+// rooms[] của GET /hotels/{id} không còn giá/ảnh -> thay bằng phòng từ GET /hotel/{id}/rooms
+// (checkout, wishlist dùng tên/giá/ảnh phòng).
+export const getHotel = async (id: number): Promise<Hotel> => {
+  const [hotel, rooms] = await Promise.all([
+    publicGet<Hotel>(`hotels/${id}`),
+    collectHotelRooms(id, (path) => publicGet<Paginated<RoomDetailDTO>>(path)),
+  ]);
+  return { ...hotel, rooms: rooms ?? [] };
+};
+// GET /rooms/{id} trả phòng vật lý lồng loại phòng -> đổi sang Room cũ (xem roomFromDetail).
+export const getRoom = async (id: number): Promise<Room> => roomFromDetail(await publicGet<RoomDetailDTO>(`rooms/${id}`));
 export const listAmenities = () => publicGet<Amenity[]>("amenity");
 export const listViews = () => publicGet<View[]>("view");
 // Backend chưa có GET /hotels/{id}/room-types -> dựng từ phòng của GET /hotels/{id}.

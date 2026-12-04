@@ -10,7 +10,7 @@ import RoomForm from "../_components/RoomForm";
 export default function PartnerNewRoomPage() {
     const { hasPermission } = useAdminAccess();
     const { hotel, error } = usePartnerHotel();
-    const { roomTypes } = useRoomTypes(hotel?.id);
+    const { roomTypes } = useRoomTypes();
 
     if (error) return <p className={controls.error}>{error}</p>;
     if (!hotel) return <p className={styles.empty}>Đang tải...</p>;

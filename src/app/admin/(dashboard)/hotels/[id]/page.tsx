@@ -10,25 +10,13 @@ import MediaGallery from "@/components/media/MediaGallery";
 import ThumbnailUploader from "@/components/media/ThumbnailUploader";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import {
-    createRoom,
     deleteHotel,
     getHotel,
-    listAmenities,
-    listRoomTypes,
-    listViews,
+    listHotelRoomTypes,
     updateHotel,
 } from "@/lib/admin/resources";
-import type { Amenity, Hotel, HotelInput, RoomInput, RoomType, View } from "@/lib/admin/types";
-import RoomCard from "./_components/RoomCard";
-import RoomTypesSection from "./_components/RoomTypesSection";
-
-const EMPTY_ROOM: Omit<RoomInput, "hotelId"> = {
-    name: "",
-    price: 0,
-    thumbnail: "",
-    description: "",
-    roomTypeId: 0,
-};
+import type { Hotel, HotelInput, ManagerRoomType } from "@/lib/admin/types";
+import HotelRoomsOverview from "./_components/HotelRoomsOverview";
 
 export default function HotelDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
@@ -36,9 +24,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
     const router = useRouter();
 
     const [hotel, setHotel] = useState<Hotel | null>(null);
-    const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
-    const [amenities, setAmenities] = useState<Amenity[]>([]);
-    const [views, setViews] = useState<View[]>([]);
+    const [roomTypes, setRoomTypes] = useState<ManagerRoomType[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
 
@@ -46,10 +32,6 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
     const [formError, setFormError] = useState("");
     const [saving, setSaving] = useState(false);
 
-    const [showAddRoom, setShowAddRoom] = useState(false);
-    const [roomForm, setRoomForm] = useState(EMPTY_ROOM);
-    const [roomError, setRoomError] = useState("");
-    const [roomSaving, setRoomSaving] = useState(false);
 
     const toForm = (h: Hotel): HotelInput => ({
         name: h.name,
@@ -64,12 +46,10 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
     const load = () => {
         setLoading(true);
         setLoadError("");
-        Promise.all([getHotel(hotelId), listAmenities(), listViews(), listRoomTypes(hotelId)])
-            .then(([h, a, v, rt]) => {
+        Promise.all([getHotel(hotelId), listHotelRoomTypes(hotelId)])
+            .then(([h, rt]) => {
                 setHotel(h);
                 setRoomTypes(rt);
-                setAmenities(a);
-                setViews(v);
                 setForm(toForm(h));
             })
             .catch((e) => setLoadError(e instanceof AdminApiError ? e.message : "Không tải được khách sạn"))
@@ -80,7 +60,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
     // dựng lại, mất vị trí cuộn) và không đụng form khách sạn (có thể đang sửa dở).
     const refresh = async () => {
         try {
-            const [h, rt] = await Promise.all([getHotel(hotelId), listRoomTypes(hotelId)]);
+            const [h, rt] = await Promise.all([getHotel(hotelId), listHotelRoomTypes(hotelId)]);
             setHotel(h);
             setRoomTypes(rt);
             setLoadError("");
@@ -121,26 +101,6 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
             router.push("/admin/hotels");
         } catch (e) {
             setLoadError(e instanceof AdminApiError ? e.message : "Xoá thất bại");
-        }
-    };
-
-    const handleAddRoom = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!roomForm.name || !roomForm.price || !roomForm.thumbnail || !roomForm.description || !roomForm.roomTypeId) {
-            setRoomError("Vui lòng nhập đủ thông tin và chọn loại phòng");
-            return;
-        }
-        setRoomError("");
-        setRoomSaving(true);
-        try {
-            await createRoom({ ...roomForm, hotelId });
-            setRoomForm(EMPTY_ROOM);
-            setShowAddRoom(false);
-            await refresh();
-        } catch (e) {
-            setRoomError(e instanceof AdminApiError ? e.message : "Tạo phòng thất bại");
-        } finally {
-            setRoomSaving(false);
         }
     };
 
@@ -225,94 +185,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
                     </Link>
                 </div>
 
-                <RoomTypesSection
-                    hotelId={hotelId}
-                    roomTypes={roomTypes}
-                    rooms={hotel.rooms ?? []}
-                    amenities={amenities}
-                    views={views}
-                    onChanged={refresh}
-                />
-
-                <div>
-                    <div className={styles.pageHeader}>
-                        <h2 className={styles.cardTitle} style={{ margin: 0 }}>
-                            Phòng ({hotel.rooms?.length ?? 0})
-                        </h2>
-                        <button type="button" className={controls.button} onClick={() => setShowAddRoom((v) => !v)}>
-                            {showAddRoom ? "Đóng" : "Thêm phòng"}
-                        </button>
-                    </div>
-
-                    {showAddRoom && (
-                        <form className={styles.card} onSubmit={handleAddRoom} style={{ marginBottom: 14 }}>
-                            <h2 className={styles.cardTitle}>Thêm phòng mới</h2>
-                            <div className={styles.formGrid}>
-                                <div className={controls.field}>
-                                    <label className={controls.label}>Tên phòng</label>
-                                    <input
-                                        className={controls.input}
-                                        value={roomForm.name}
-                                        onChange={(e) => setRoomForm({ ...roomForm, name: e.target.value })}
-                                    />
-                                </div>
-                                <div className={controls.field}>
-                                    <label className={controls.label}>Giá / đêm</label>
-                                    <input
-                                        className={controls.input}
-                                        type="number"
-                                        value={roomForm.price || ""}
-                                        onChange={(e) => setRoomForm({ ...roomForm, price: Number(e.target.value) })}
-                                    />
-                                </div>
-                                <div className={controls.field}>
-                                    <label className={controls.label}>Loại phòng</label>
-                                    <select
-                                        className={controls.select}
-                                        value={roomForm.roomTypeId || ""}
-                                        onChange={(e) => setRoomForm({ ...roomForm, roomTypeId: Number(e.target.value) })}
-                                    >
-                                        <option value="">{roomTypes.length ? "— Chọn loại phòng —" : "Chưa có loại phòng — tạo ở mục trên"}</option>
-                                        {roomTypes.map((t) => (
-                                            <option key={t.id} value={t.id}>
-                                                {t.roomTypeName} · tối đa {t.capacity} khách
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <div className={`${controls.field} ${styles.formGridFull}`}>
-                                    <label className={controls.label}>URL ảnh thumbnail</label>
-                                    <input
-                                        className={controls.input}
-                                        value={roomForm.thumbnail}
-                                        onChange={(e) => setRoomForm({ ...roomForm, thumbnail: e.target.value })}
-                                    />
-                                </div>
-                                <div className={`${controls.field} ${styles.formGridFull}`}>
-                                    <label className={controls.label}>Mô tả</label>
-                                    <textarea
-                                        className={controls.textarea}
-                                        value={roomForm.description}
-                                        onChange={(e) => setRoomForm({ ...roomForm, description: e.target.value })}
-                                    />
-                                </div>
-                            </div>
-                            {roomError && <p className={controls.error}>{roomError}</p>}
-                            <div className={styles.formActions}>
-                                <button type="submit" className={controls.button} disabled={roomSaving}>
-                                    {roomSaving ? "Đang tạo..." : "Tạo phòng"}
-                                </button>
-                            </div>
-                        </form>
-                    )}
-
-                    <div className={styles.stack}>
-                        {(hotel.rooms ?? []).map((room) => (
-                            <RoomCard key={room.id} room={room} roomTypes={roomTypes} onChanged={refresh} />
-                        ))}
-                        {(hotel.rooms?.length ?? 0) === 0 && <p className={styles.emptyState}>Chưa có phòng nào</p>}
-                    </div>
-                </div>
+                <HotelRoomsOverview roomTypes={roomTypes} rooms={hotel.rooms ?? []} />
             </div>
         </div>
     );
