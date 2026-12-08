@@ -4,6 +4,7 @@ import { use, useState } from "react";
 import Link from "next/link";
 import controls from "@/styles/controls.module.css";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { discountsForRoom } from "@/lib/partner/roomDiscounts";
 import { todayIso } from "@/lib/searchFilters";
 import { usePartnerHotel } from "../../../_components/PartnerHotelProvider";
@@ -16,22 +17,23 @@ export default function PartnerRoomPage({ params }: { params: Promise<{ id: stri
     const { id } = use(params);
     const roomId = Number(id);
     const { hasPermission } = useAdminAccess();
+    const { t } = useLanguage();
     const { hotel, error } = usePartnerHotel();
     const { roomTypes } = useRoomTypes(hotel?.id);
     const { discounts } = useHotelDiscounts();
     const [today] = useState(todayIso);
 
-    if (error) return <p className={controls.error}>{error}</p>;
-    if (!hotel) return <p className={styles.empty}>Đang tải...</p>;
+    if (error) return <p className={controls.error}>{t(error)}</p>;
+    if (!hotel) return <p className={styles.empty}>{t("common.loading")}</p>;
 
     // Phòng lấy từ hotel của người gọi (GET /hotels/me) — id không thuộc hotel mình coi như không có.
     const room = (hotel.rooms ?? []).find((r) => r.id === roomId);
     if (!room) {
         return (
             <div className={styles.empty}>
-                <p>Không tìm thấy phòng này trong khách sạn của bạn.</p>
+                <p>{t("partner.room.notFound")}</p>
                 <Link href="/partner/rooms" className={styles.link}>
-                    Về danh sách phòng
+                    {t("partner.room.backToListPlain")}
                 </Link>
             </div>
         );

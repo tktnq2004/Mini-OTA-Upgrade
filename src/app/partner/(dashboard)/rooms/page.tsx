@@ -6,8 +6,9 @@ import controls from "@/styles/controls.module.css";
 import DiscountTag from "@/components/DiscountTag/DiscountTag";
 import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { Room } from "@/lib/admin/types";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { roomAmenities, roomCapacity } from "@/lib/hotels/roomType";
 import { discountsForRoom } from "@/lib/partner/roomDiscounts";
 import { todayIso } from "@/lib/searchFilters";
@@ -23,6 +24,7 @@ const AMENITIES_SHOWN = 3;
 // Danh sách phòng dùng hết bề ngang — sửa/thêm phòng ở trang riêng (/partner/rooms/{id}, /new).
 export default function PartnerRoomsPage() {
     const { hasPermission } = useAdminAccess();
+    const { t } = useLanguage();
     const { hotel, error } = usePartnerHotel();
     const { discounts, canRead: canSeeDiscounts } = useHotelDiscounts();
     const [today] = useState(todayIso);
@@ -41,10 +43,16 @@ export default function PartnerRoomsPage() {
     );
 
     const filters: { key: Filter; label: string; count: number }[] = [
-        { key: "all", label: "Tất cả", count: allRooms.length },
-        { key: "noPhoto", label: "Thiếu ảnh", count: allRooms.filter((r) => !r.thumbnail).length },
+        { key: "all", label: t("partner.rooms.filterAll"), count: allRooms.length },
+        { key: "noPhoto", label: t("partner.rooms.filterNoPhoto"), count: allRooms.filter((r) => !r.thumbnail).length },
         ...(canSeeDiscounts
-            ? [{ key: "discounted" as const, label: "Đang giảm giá", count: allRooms.filter((r) => roomDiscounts(r).length > 0).length }]
+            ? [
+                  {
+                      key: "discounted" as const,
+                      label: t("partner.rooms.filterDiscounted"),
+                      count: allRooms.filter((r) => roomDiscounts(r).length > 0).length,
+                  },
+              ]
             : []),
     ];
 
@@ -52,14 +60,15 @@ export default function PartnerRoomsPage() {
         <div>
             <header className={styles.header}>
                 <div>
-                    <h1 className={styles.title}>Phòng</h1>
+                    <h1 className={styles.title}>{t("partner.nav.rooms")}</h1>
                     <p className={styles.subtitle}>
-                        {hotel ? `${allRooms.length} phòng.` : "…"} Bấm 1 phòng để mở trang {canUpdate ? "sửa" : "xem"} đầy đủ.
+                        {hotel ? t("partner.rooms.count", { count: allRooms.length }) : "…"}{" "}
+                        {canUpdate ? t("partner.rooms.hintEdit") : t("partner.rooms.hintView")}
                     </p>
                 </div>
                 {canCreate && (
                     <Link href="/partner/rooms/new" className={controls.button}>
-                        + Thêm phòng
+                        {t("partner.rooms.add")}
                     </Link>
                 )}
             </header>
@@ -68,12 +77,12 @@ export default function PartnerRoomsPage() {
                 <input
                     type="search"
                     className={`${controls.input} ${styles.compactInput}`}
-                    placeholder="Tìm theo tên phòng"
-                    aria-label="Tìm phòng"
+                    placeholder={t("partner.rooms.searchPlaceholder")}
+                    aria-label={t("partner.rooms.searchAria")}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                 />
-                <div className={styles.tabs} role="tablist" aria-label="Lọc phòng">
+                <div className={styles.tabs} role="tablist" aria-label={t("partner.rooms.filterAria")}>
                     {filters.map((f) => (
                         <button
                             key={f.key}
@@ -89,25 +98,29 @@ export default function PartnerRoomsPage() {
                 </div>
             </div>
 
-            {error && <p className={controls.error}>{error}</p>}
+            {error && <p className={controls.error}>{t(error)}</p>}
 
             <section className={styles.cardFlush}>
                 {rooms.length === 0 ? (
                     <p className={styles.empty}>
-                        {!hotel && !error ? "Đang tải..." : allRooms.length === 0 ? "Chưa có phòng nào." : "Không có phòng nào khớp."}
+                        {!hotel && !error
+                            ? t("common.loading")
+                            : allRooms.length === 0
+                              ? t("partner.rooms.empty")
+                              : t("partner.rooms.noMatch")}
                     </p>
                 ) : (
                     <div className={styles.tableWrap}>
                         <table className={`${styles.table} ${page.table}`}>
                             <thead>
                                 <tr>
-                                    <th>Phòng</th>
-                                    <th className={styles.num}>Giá / đêm</th>
-                                    <th>Loại phòng</th>
-                                    <th>Tiện nghi</th>
-                                    <th>Ảnh</th>
-                                    {canSeeDiscounts && <th>Giảm giá</th>}
-                                    <th aria-label="Thao tác" />
+                                    <th>{t("partner.col.room")}</th>
+                                    <th className={styles.num}>{t("partner.col.pricePerNight")}</th>
+                                    <th>{t("partner.nav.roomTypes")}</th>
+                                    <th>{t("partner.col.amenities")}</th>
+                                    <th>{t("partner.col.photo")}</th>
+                                    {canSeeDiscounts && <th>{t("partner.nav.discounts")}</th>}
+                                    <th aria-label={t("partner.col.actions")} />
                                 </tr>
                             </thead>
                             <tbody>
@@ -125,28 +138,28 @@ export default function PartnerRoomsPage() {
                                                             alt=""
                                                             className={page.thumb}
                                                             fallbackClassName={page.thumbEmpty}
-                                                            fallback={<span>Lỗi ảnh</span>}
+                                                            fallback={<span>{t("partner.rooms.photoError")}</span>}
                                                         />
                                                     ) : (
-                                                        <span className={page.thumbEmpty}>Chưa có</span>
+                                                        <span className={page.thumbEmpty}>{t("partner.rooms.noPhotoShort")}</span>
                                                     )}
                                                     <span>
                                                         <span className={styles.cellMain}>{room.name}</span>
                                                         <span className={styles.cellSub}>
-                                                            {room.roomType?.cancellationPolicy ? "Huỷ miễn phí" : "Không hoàn huỷ"}
+                                                            {room.roomType?.cancellationPolicy ? t("partner.policy.freeCancel") : t("partner.policy.nonRefundable")}
                                                         </span>
                                                     </span>
                                                 </Link>
                                             </td>
-                                            <td className={styles.num}>{formatVnd(room.price)}</td>
+                                            <td className={styles.num}>{formatPrice(room.price)}</td>
                                             <td>
                                                 {room.roomType ? (
                                                     <span>
                                                         <span className={styles.cellMain}>{room.roomType.roomTypeName}</span>
-                                                        <span className={styles.cellSub}>Tối đa {roomCapacity(room)} khách</span>
+                                                        <span className={styles.cellSub}>{t("room.maxGuests", { count: roomCapacity(room) })}</span>
                                                     </span>
                                                 ) : (
-                                                    <span className={`${styles.badge} ${styles.toneWarning}`}>Chưa gán loại</span>
+                                                    <span className={`${styles.badge} ${styles.toneWarning}`}>{t("partner.rooms.noType")}</span>
                                                 )}
                                             </td>
                                             <td className={page.muted}>
@@ -159,9 +172,9 @@ export default function PartnerRoomsPage() {
                                             </td>
                                             <td>
                                                 {room.thumbnail ? (
-                                                    <span className={page.muted}>Có ảnh đại diện</span>
+                                                    <span className={page.muted}>{t("partner.rooms.hasCover")}</span>
                                                 ) : (
-                                                    <span className={`${styles.badge} ${styles.toneWarning}`}>Thiếu ảnh đại diện</span>
+                                                    <span className={`${styles.badge} ${styles.toneWarning}`}>{t("partner.rooms.missingCover")}</span>
                                                 )}
                                             </td>
                                             {canSeeDiscounts && (
@@ -179,7 +192,7 @@ export default function PartnerRoomsPage() {
                                             )}
                                             <td className={page.actionCell}>
                                                 <Link href={`/partner/rooms/${room.id}`} className={styles.link}>
-                                                    {canUpdate ? "Sửa" : "Xem"}
+                                                    {canUpdate ? t("common.edit") : t("common.view")}
                                                 </Link>
                                             </td>
                                         </tr>

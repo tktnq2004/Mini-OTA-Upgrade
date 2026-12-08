@@ -15,11 +15,13 @@ import {
     updateUser,
 } from "@/lib/admin/resources";
 import type { AppUser, Role, UserInput } from "@/lib/admin/types";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 const EMPTY_FORM: UserInput = { fullName: "", username: "", email: "", password: "", phone: "", hotelId: null, roleId: null };
 
 export default function UsersPage() {
     const [users, setUsers] = useState<AppUser[]>([]);
+    const { t } = useLanguage();
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [query, setQuery] = useState("");
@@ -61,7 +63,7 @@ export default function UsersPage() {
                 setUsers(res.result);
                 setTotalPages(res.meta.totalPages || 1);
             })
-            .catch((e) => setListError(e instanceof AdminApiError ? e.message : "Không tải được danh sách"))
+            .catch((e) => setListError(e instanceof AdminApiError ? e.message : "common.loadListFailed"))
             .finally(() => setLoading(false));
     };
 
@@ -127,11 +129,11 @@ export default function UsersPage() {
         // Backend (PUT /admin/users/{id}, UserService.update_All) để trống
         // password lúc Sửa = giữ nguyên. Password chỉ bắt buộc lúc TẠO mới.
         if (!form.fullName || !form.username || !form.email || !form.phone || (!isEditingUser && !form.password)) {
-            setFormError("Vui lòng nhập đủ thông tin bắt buộc" + (isEditingUser ? "" : ", kể cả mật khẩu"));
+            setFormError(t(isEditingUser ? "admin.users.errorRequired" : "admin.users.errorRequiredPassword"));
             return;
         }
         if (isEditingUser && !editingId) {
-            setFormError("Thiếu User ID.");
+            setFormError(t("admin.users.missingId"));
             return;
         }
         setFormError("");
@@ -153,7 +155,7 @@ export default function UsersPage() {
                     form.hotelId !== null ||
                     (form.roleId !== null && form.roleId !== originalForm.roleId);
                 if (!changed) {
-                    setFormError("Không có gì để cập nhật.");
+                    setFormError(t("admin.users.nothingChanged"));
                     return;
                 }
                 await updateUser(editingId, form);
@@ -170,9 +172,9 @@ export default function UsersPage() {
                         setShowForm(false);
                         load();
                         setListError(
-                            `Đã tạo user nhưng gán role thất bại: ${
-                                roleErr instanceof AdminApiError ? roleErr.message : "Lỗi không xác định"
-                            }`
+                            t("admin.users.roleAssignFailed", {
+                                reason: roleErr instanceof AdminApiError ? roleErr.message : t("admin.users.unknownError"),
+                            })
                         );
                         return;
                     }
@@ -181,7 +183,7 @@ export default function UsersPage() {
             setShowForm(false);
             load();
         } catch (e) {
-            setFormError(e instanceof AdminApiError ? e.message : "Lưu thất bại");
+            setFormError(e instanceof AdminApiError ? e.message : t("common.saveFailed"));
         } finally {
             setSaving(false);
         }
@@ -192,7 +194,9 @@ export default function UsersPage() {
 
     // Hotel hiện tại của user đang sửa, để ô chọn nói rõ "giữ nguyên" là giữ hotel nào.
     const editingHotelId = users.find((u) => u.id === editingId)?.hotelId;
-    const keepHotelLabel = editingHotelId ? `— Giữ nguyên: ${hotelName(editingHotelId)} —` : "— Giữ nguyên —";
+    const keepHotelLabel = editingHotelId
+        ? t("admin.users.keepHotel", { hotel: hotelName(editingHotelId) })
+        : t("admin.users.keepCurrent");
 
     const handleSendResetLink = async () => {
         setResetLinkStatus("sending");
@@ -202,17 +206,17 @@ export default function UsersPage() {
             setResetLinkStatus("sent");
         } catch (e) {
             setResetLinkStatus("error");
-            setResetLinkError(e instanceof AdminApiError ? e.message : "Gửi link thất bại");
+            setResetLinkError(e instanceof AdminApiError ? e.message : t("admin.users.sendLinkFailed"));
         }
     };
 
     const handleDelete = async (id: number) => {
-        if (!confirm("Xoá người dùng này?")) return;
+        if (!confirm(t("admin.users.confirmDelete"))) return;
         try {
             await deleteUser(id);
             load();
         } catch (e) {
-            setListError(e instanceof AdminApiError ? e.message : "Xoá thất bại");
+            setListError(e instanceof AdminApiError ? e.message : t("common.deleteFailed"));
         }
     };
 
@@ -220,38 +224,38 @@ export default function UsersPage() {
         <div>
             <div className={styles.pageHeader}>
                 <div>
-                    <h1 className={styles.pageTitle}>Người dùng</h1>
-                    <p className={styles.pageSubtitle}>Danh sách tài khoản trong hệ thống.</p>
+                    <h1 className={styles.pageTitle}>{t("admin.users.title")}</h1>
+                    <p className={styles.pageSubtitle}>{t("admin.users.subtitle")}</p>
                 </div>
                 <button type="button" className={controls.button} onClick={openCreate}>
-                    Thêm người dùng
+                    {t("admin.users.add")}
                 </button>
             </div>
 
             <form className={styles.toolbar} onSubmit={handleSearchSubmit}>
                 <input
                     className={`${controls.input} ${styles.searchInput}`}
-                    placeholder="Tìm theo email..."
+                    placeholder={t("admin.users.searchPlaceholder")}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                 />
                 <button type="submit" className={controls.buttonGhost}>
-                    Tìm
+                    {t("common.search")}
                 </button>
             </form>
 
             {showForm && (
                 <form className={styles.card} onSubmit={handleSubmit} style={{ marginBottom: 16 }}>
                     <h2 className={styles.cardTitle}>
-                        {isEditingUser ? `Sửa${editingId ? ` #${editingId}` : ""}` : "Thêm người dùng"}
+                        {isEditingUser ? (editingId ? t("common.editNumbered", { id: editingId }) : t("common.edit")) : t("admin.users.add")}
                     </h2>
                     <div className={styles.formGrid}>
                         <div className={controls.field}>
-                            <label className={controls.label}>Họ tên</label>
+                            <label className={controls.label}>{t("auth.fullNameLabel")}</label>
                             <input className={controls.input} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
                         </div>
                         <div className={controls.field}>
-                            <label className={controls.label}>Username</label>
+                            <label className={controls.label}>{t("auth.usernameLabel")}</label>
                             <input className={controls.input} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
                         </div>
                         <div className={controls.field}>
@@ -259,11 +263,11 @@ export default function UsersPage() {
                             <input className={controls.input} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
                         </div>
                         <div className={controls.field}>
-                            <label className={controls.label}>Số điện thoại</label>
+                            <label className={controls.label}>{t("auth.phoneLabel")}</label>
                             <input className={controls.input} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                         </div>
                         <div className={controls.field}>
-                            <label className={controls.label}>{isEditingUser ? "Mật khẩu mới (để trống nếu không đổi)" : "Mật khẩu"}</label>
+                            <label className={controls.label}>{isEditingUser ? t("admin.users.newPassword") : t("auth.passwordLabel")}</label>
                             <input
                                 className={controls.input}
                                 type="password"
@@ -279,7 +283,7 @@ export default function UsersPage() {
                                 <div style={{ marginTop: 6 }}>
                                     {resetLinkStatus === "sent" ? (
                                         <span style={{ fontSize: 11.5, color: "var(--color-success)" }}>
-                                            Đã gửi link đặt lại mật khẩu tới {form.email}
+                                            {t("admin.users.resetLinkSent", { email: form.email })}
                                         </span>
                                     ) : (
                                         <button
@@ -289,8 +293,8 @@ export default function UsersPage() {
                                             onClick={handleSendResetLink}
                                         >
                                             {resetLinkStatus === "sending"
-                                                ? "Đang gửi..."
-                                                : "Gửi link đặt lại mật khẩu"}
+                                                ? t("admin.users.sending")
+                                                : t("admin.users.sendResetLink")}
                                         </button>
                                     )}
                                     {resetLinkStatus === "error" && (
@@ -303,7 +307,7 @@ export default function UsersPage() {
                         </div>
                         <div className={controls.field}>
                             <label className={controls.label} htmlFor="user-hotel">
-                                Khách sạn phụ trách
+                                {t("admin.users.hotel")}
                             </label>
                             {/* hotelId = null -> customer (mặc định). hotelId = 0 (hotel "Hệ
                                 thống" — sentinel chỉ dành cho admin gốc do StartupRunner sinh ra)
@@ -314,11 +318,11 @@ export default function UsersPage() {
                                 id="user-hotel"
                                 value={form.hotelId}
                                 onChange={(hotelId) => setForm({ ...form, hotelId })}
-                                emptyLabel={isEditingUser ? keepHotelLabel : "— Không gán khách sạn (customer) —"}
+                                emptyLabel={isEditingUser ? keepHotelLabel : t("admin.users.noHotel")}
                             />
                         </div>
                         <div className={controls.field}>
-                            <label className={controls.label}>Vai trò</label>
+                            <label className={controls.label}>{t("admin.users.role")}</label>
                             {/* Vai trò nằm chung form user, lưu bằng cùng nút "Cập nhật" — tách
                                 nút riêng thì dễ bấm nhầm nút, làm role vừa chọn bị bỏ qua. Lúc
                                 SỬA, dropdown prefill đúng role hiện tại
@@ -331,7 +335,7 @@ export default function UsersPage() {
                                 value={form.roleId ?? ""}
                                 onChange={(e) => setForm({ ...form, roleId: e.target.value ? Number(e.target.value) : null })}
                             >
-                                <option value="">{isEditingUser ? "— Giữ nguyên —" : "— Chưa gán role —"}</option>
+                                <option value="">{isEditingUser ? t("admin.users.keepCurrent") : t("admin.users.noRole")}</option>
                                 {roles.map((r) => (
                                     <option key={r.id} value={r.id}>
                                         {r.roleName}
@@ -340,7 +344,7 @@ export default function UsersPage() {
                             </select>
                             {roles.length === 0 && (
                                 <span style={{ fontSize: 11.5, color: "var(--color-text-faint)" }}>
-                                    Chưa có role nào — tạo ở trang Phân quyền trước.
+                                    {t("admin.users.noRolesHint")}
                                 </span>
                             )}
                         </div>
@@ -348,16 +352,16 @@ export default function UsersPage() {
                     {formError && <p className={controls.error}>{formError}</p>}
                     <div className={styles.formActions}>
                         <button type="submit" className={controls.button} disabled={saving}>
-                            {saving ? "Đang lưu..." : isEditingUser ? "Cập nhật" : "Tạo"}
+                            {saving ? t("common.saving") : isEditingUser ? t("common.update") : t("common.create")}
                         </button>
                         <button type="button" className={controls.buttonGhost} onClick={() => setShowForm(false)}>
-                            Huỷ
+                            {t("common.cancel")}
                         </button>
                     </div>
                 </form>
             )}
 
-            {listError && <p className={controls.error}>{listError}</p>}
+            {listError && <p className={controls.error}>{t(listError)}</p>}
 
             <div className={styles.panel}>
                 <div className={styles.tableWrap}>
@@ -365,12 +369,12 @@ export default function UsersPage() {
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Họ tên</th>
+                                <th>{t("auth.fullNameLabel")}</th>
                                 <th>Email</th>
-                                <th>Username</th>
-                                <th>SĐT</th>
-                                <th>Vai trò</th>
-                                <th>Khách sạn</th>
+                                <th>{t("auth.usernameLabel")}</th>
+                                <th>{t("admin.users.colPhone")}</th>
+                                <th>{t("admin.users.role")}</th>
+                                <th>{t("admin.users.colHotel")}</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -387,14 +391,14 @@ export default function UsersPage() {
                                     <td>
                                         <div className={styles.rowActions}>
                                             <button type="button" className={styles.linkButton} onClick={() => openEdit(u)}>
-                                                Sửa
+                                                {t("common.edit")}
                                             </button>
                                             <button
                                                 type="button"
                                                 className={styles.linkButtonDanger}
                                                 onClick={() => handleDelete(u.id)}
                                             >
-                                                Xoá
+                                                {t("common.delete")}
                                             </button>
                                         </div>
                                     </td>
@@ -402,15 +406,15 @@ export default function UsersPage() {
                             ))}
                         </tbody>
                     </table>
-                    {!loading && users.length === 0 && <p className={styles.emptyState}>Không có người dùng nào</p>}
-                    {loading && <p className={styles.emptyState}>Đang tải...</p>}
+                    {!loading && users.length === 0 && <p className={styles.emptyState}>{t("admin.users.empty")}</p>}
+                    {loading && <p className={styles.emptyState}>{t("common.loading")}</p>}
                 </div>
                 <div className={styles.pagination}>
                     <button type="button" className={controls.buttonGhost} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                        Trước
+                        {t("common.prev")}
                     </button>
                     <span>
-                        Trang {page}/{totalPages}
+                        {t("common.pageOf", { page, total: totalPages })}
                     </span>
                     <button
                         type="button"
@@ -418,7 +422,7 @@ export default function UsersPage() {
                         disabled={page >= totalPages}
                         onClick={() => setPage((p) => p + 1)}
                     >
-                        Sau
+                        {t("common.next")}
                     </button>
                 </div>
             </div>

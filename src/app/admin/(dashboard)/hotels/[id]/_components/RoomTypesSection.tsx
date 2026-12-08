@@ -7,7 +7,8 @@ import ChipPicker from "@/components/admin/ChipPicker";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import { createRoomType, deleteRoomType, updateRoomType } from "@/lib/admin/resources";
 import type { Amenity, Room, RoomType, RoomTypeInput, View } from "@/lib/admin/types";
-import { roomTypePolicyLabels } from "@/lib/hotels/roomType";
+import { roomTypePolicyKeys } from "@/lib/hotels/roomType";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 interface RoomTypesSectionProps {
     hotelId: number;
@@ -28,14 +29,14 @@ const EMPTY_TYPE: RoomTypeInput = {
     viewIds: [],
 };
 
-const toInput = (t: RoomType): RoomTypeInput => ({
-    roomTypeName: t.roomTypeName,
-    capacity: t.capacity,
-    allowSmoking: t.allowSmoking,
-    allowPets: t.allowPets,
-    cancellationPolicy: t.cancellationPolicy,
-    amenityIds: t.amenities.map((a) => a.id),
-    viewIds: t.views.map((v) => v.id),
+const toInput = (rt: RoomType): RoomTypeInput => ({
+    roomTypeName: rt.roomTypeName,
+    capacity: rt.capacity,
+    allowSmoking: rt.allowSmoking,
+    allowPets: rt.allowPets,
+    cancellationPolicy: rt.cancellationPolicy,
+    amenityIds: rt.amenities.map((a) => a.id),
+    viewIds: rt.views.map((v) => v.id),
 });
 
 // Loại phòng của 1 hotel (mỗi hotel tự định nghĩa). Sức chứa, chính sách, tiện nghi, hướng
@@ -44,22 +45,23 @@ export default function RoomTypesSection({ hotelId, roomTypes, rooms, amenities,
     // "new" = đang thêm, số = đang sửa loại có id đó, null = không mở editor nào.
     const [editing, setEditing] = useState<"new" | number | null>(null);
     const [error, setError] = useState("");
+    const { t } = useLanguage();
 
     const roomCount = (typeId: number) => rooms.filter((r) => r.roomType?.id === typeId).length;
 
-    const handleDelete = async (t: RoomType) => {
-        const count = roomCount(t.id);
+    const handleDelete = async (rt: RoomType) => {
+        const count = roomCount(rt.id);
         if (count > 0) {
-            setError(`Loại "${t.roomTypeName}" còn ${count} phòng — chuyển các phòng sang loại khác hoặc xoá chúng trước.`);
+            setError(t("admin.roomTypes.inUse", { name: rt.roomTypeName, count }));
             return;
         }
-        if (!confirm(`Xoá loại phòng "${t.roomTypeName}"?`)) return;
+        if (!confirm(t("partner.roomType.confirmDelete", { name: rt.roomTypeName }))) return;
         setError("");
         try {
-            await deleteRoomType(t.id);
+            await deleteRoomType(rt.id);
             onChanged();
         } catch (e) {
-            setError(e instanceof AdminApiError ? e.message : "Xoá loại phòng thất bại");
+            setError(e instanceof AdminApiError ? e.message : t("partner.roomType.deleteFailed"));
         }
     };
 
@@ -72,14 +74,14 @@ export default function RoomTypesSection({ hotelId, roomTypes, rooms, amenities,
         <div>
             <div className={styles.pageHeader}>
                 <h2 className={styles.cardTitle} style={{ margin: 0 }}>
-                    Loại phòng ({roomTypes.length})
+                    {t("admin.roomTypes.heading", { count: roomTypes.length })}
                 </h2>
                 <button
                     type="button"
                     className={controls.button}
                     onClick={() => setEditing((v) => (v === "new" ? null : "new"))}
                 >
-                    {editing === "new" ? "Đóng" : "Thêm loại phòng"}
+                    {editing === "new" ? t("common.close") : t("partner.roomType.addTitle")}
                 </button>
             </div>
 
@@ -97,52 +99,52 @@ export default function RoomTypesSection({ hotelId, roomTypes, rooms, amenities,
                         onCancel={() => setEditing(null)}
                     />
                 )}
-                {roomTypes.map((t) =>
-                    editing === t.id ? (
+                {roomTypes.map((rt) =>
+                    editing === rt.id ? (
                         <RoomTypeEditor
-                            key={t.id}
+                            key={rt.id}
                             hotelId={hotelId}
-                            roomType={t}
+                            roomType={rt}
                             amenities={amenities}
                             views={views}
                             onSaved={handleSaved}
                             onCancel={() => setEditing(null)}
                         />
                     ) : (
-                        <div key={t.id} className={styles.card}>
+                        <div key={rt.id} className={styles.card}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                                 <div>
                                     <strong>
-                                        #{t.id} — {t.roomTypeName}
+                                        #{rt.id} — {rt.roomTypeName}
                                     </strong>
                                     <div style={{ fontSize: 12.5, color: "var(--color-text-muted)" }}>
-                                        Tối đa {t.capacity} khách · {roomTypePolicyLabels(t).join(" · ")} · {roomCount(t.id)} phòng
+                                        {t("room.maxGuests", { count: rt.capacity })} · {roomTypePolicyKeys(rt).map((k) => t(k)).join(" · ")} · {t("admin.roomTypes.roomCount", { count: roomCount(rt.id) })}
                                     </div>
                                 </div>
                                 <div className={styles.rowActions}>
-                                    <button type="button" className={styles.linkButton} onClick={() => setEditing(t.id)}>
-                                        Sửa
+                                    <button type="button" className={styles.linkButton} onClick={() => setEditing(rt.id)}>
+                                        {t("common.edit")}
                                     </button>
-                                    <button type="button" className={styles.linkButtonDanger} onClick={() => handleDelete(t)}>
-                                        Xoá
+                                    <button type="button" className={styles.linkButtonDanger} onClick={() => handleDelete(rt)}>
+                                        {t("common.delete")}
                                     </button>
                                 </div>
                             </div>
                             <div className={styles.chipRow} style={{ marginTop: 10 }}>
-                                {[...t.amenities, ...t.views].map((item) => (
+                                {[...rt.amenities, ...rt.views].map((item) => (
                                     <span key={`${item.id}-${item.name}`} className={styles.chip}>
                                         {item.name}
                                     </span>
                                 ))}
-                                {t.amenities.length + t.views.length === 0 && (
-                                    <span style={{ fontSize: 12, color: "var(--color-text-faint)" }}>Chưa có tiện nghi / hướng nhìn</span>
+                                {rt.amenities.length + rt.views.length === 0 && (
+                                    <span style={{ fontSize: 12, color: "var(--color-text-faint)" }}>{t("admin.roomTypes.noChips")}</span>
                                 )}
                             </div>
                         </div>
                     )
                 )}
                 {roomTypes.length === 0 && editing !== "new" && (
-                    <p className={styles.emptyState}>Chưa có loại phòng nào — tạo loại trước rồi mới thêm phòng.</p>
+                    <p className={styles.emptyState}>{t("partner.roomTypes.empty")}</p>
                 )}
             </div>
         </div>
@@ -162,14 +164,15 @@ function RoomTypeEditor({ hotelId, roomType, amenities, views, onSaved, onCancel
     const [form, setForm] = useState<RoomTypeInput>(() => (roomType ? toInput(roomType) : EMPTY_TYPE));
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
+    const { t } = useLanguage();
 
     const toggle = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const input = { ...form, roomTypeName: form.roomTypeName.trim() };
-        if (!input.roomTypeName) return setError("Nhập tên loại phòng");
-        if (!(input.capacity >= 1)) return setError("Sức chứa ít nhất là 1");
+        if (!input.roomTypeName) return setError(t("partner.roomType.errorName"));
+        if (!(input.capacity >= 1)) return setError(t("admin.roomTypes.errorCapacity"));
         setError("");
         setSaving(true);
         try {
@@ -177,7 +180,7 @@ function RoomTypeEditor({ hotelId, roomType, amenities, views, onSaved, onCancel
             else await createRoomType(hotelId, input);
             onSaved();
         } catch (err) {
-            setError(err instanceof AdminApiError ? err.message : "Lưu loại phòng thất bại");
+            setError(err instanceof AdminApiError ? err.message : t("partner.roomType.saveFailed"));
         } finally {
             setSaving(false);
         }
@@ -185,10 +188,10 @@ function RoomTypeEditor({ hotelId, roomType, amenities, views, onSaved, onCancel
 
     return (
         <form className={styles.card} onSubmit={handleSubmit}>
-            <h2 className={styles.cardTitle}>{roomType ? `Sửa loại phòng #${roomType.id}` : "Thêm loại phòng"}</h2>
+            <h2 className={styles.cardTitle}>{roomType ? t("admin.roomTypes.editTitle", { id: roomType.id }) : t("partner.roomType.addTitle")}</h2>
             <div className={styles.formGrid}>
                 <div className={controls.field}>
-                    <label className={controls.label}>Tên loại phòng</label>
+                    <label className={controls.label}>{t("partner.roomType.name")}</label>
                     <input
                         className={controls.input}
                         maxLength={100}
@@ -197,7 +200,7 @@ function RoomTypeEditor({ hotelId, roomType, amenities, views, onSaved, onCancel
                     />
                 </div>
                 <div className={controls.field}>
-                    <label className={controls.label}>Sức chứa (khách / phòng)</label>
+                    <label className={controls.label}>{t("admin.roomTypes.capacity")}</label>
                     <input
                         className={controls.input}
                         type="number"
@@ -212,11 +215,11 @@ function RoomTypeEditor({ hotelId, roomType, amenities, views, onSaved, onCancel
                         checked={form.cancellationPolicy}
                         onChange={(e) => setForm({ ...form, cancellationPolicy: e.target.checked })}
                     />
-                    Huỷ miễn phí
+                    {t("partner.policy.freeCancel")}
                 </label>
                 <label className={styles.checkRow}>
                     <input type="checkbox" checked={form.allowPets} onChange={(e) => setForm({ ...form, allowPets: e.target.checked })} />
-                    Cho phép thú cưng
+                    {t("admin.roomTypes.allowPets")}
                 </label>
                 <label className={styles.checkRow}>
                     <input
@@ -224,10 +227,10 @@ function RoomTypeEditor({ hotelId, roomType, amenities, views, onSaved, onCancel
                         checked={form.allowSmoking}
                         onChange={(e) => setForm({ ...form, allowSmoking: e.target.checked })}
                     />
-                    Cho phép hút thuốc
+                    {t("admin.roomTypes.allowSmoking")}
                 </label>
                 <div className={`${controls.field} ${styles.formGridFull}`}>
-                    <label className={controls.label}>Tiện nghi</label>
+                    <label className={controls.label}>{t("admin.amenities.title")}</label>
                     <ChipPicker
                         items={amenities}
                         selectedIds={form.amenityIds}
@@ -235,7 +238,7 @@ function RoomTypeEditor({ hotelId, roomType, amenities, views, onSaved, onCancel
                     />
                 </div>
                 <div className={`${controls.field} ${styles.formGridFull}`}>
-                    <label className={controls.label}>Hướng nhìn</label>
+                    <label className={controls.label}>{t("admin.views.title")}</label>
                     <ChipPicker
                         items={views}
                         selectedIds={form.viewIds}
@@ -246,10 +249,10 @@ function RoomTypeEditor({ hotelId, roomType, amenities, views, onSaved, onCancel
             {error && <p className={controls.error}>{error}</p>}
             <div className={styles.formActions}>
                 <button type="button" className={controls.buttonGhost} onClick={onCancel}>
-                    Huỷ
+                    {t("common.cancel")}
                 </button>
                 <button type="submit" className={controls.button} disabled={saving}>
-                    {saving ? "Đang lưu..." : roomType ? "Lưu loại phòng" : "Tạo loại phòng"}
+                    {saving ? t("common.saving") : roomType ? t("admin.roomTypes.save") : t("partner.roomType.create")}
                 </button>
             </div>
         </form>

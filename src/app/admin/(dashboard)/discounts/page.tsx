@@ -1,6 +1,7 @@
 "use client";
 
 import controls from "@/styles/controls.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import styles from "@/components/admin/adminPage.module.css";
 import DiscountForm from "@/components/discounts/DiscountForm";
 import DiscountTable from "@/components/discounts/DiscountTable";
@@ -8,25 +9,24 @@ import page from "@/components/discounts/discounts.module.css";
 import { useDiscountManager } from "@/components/discounts/useDiscountManager";
 
 export default function DiscountsPage() {
+    const { t } = useLanguage();
     const m = useDiscountManager();
     const { list, formState } = m;
 
     if (m.accessError) {
-        return <p className={controls.error}>{m.accessError}</p>;
+        return <p className={controls.error}>{t(m.accessError)}</p>;
     }
 
     return (
         <div>
             <div className={styles.pageHeader}>
                 <div>
-                    <h1 className={styles.pageTitle}>Khuyến mãi</h1>
-                    <p className={styles.pageSubtitle}>
-                        Tag giảm giá hiện trên phòng và được trừ thẳng vào tiền đặt phòng, tính theo từng đêm ở.
-                    </p>
+                    <h1 className={styles.pageTitle}>{t("admin.discounts.title")}</h1>
+                    <p className={styles.pageSubtitle}>{t("admin.discounts.subtitle")}</p>
                 </div>
                 {m.permissions.canCreate && (
                     <button type="button" className={controls.button} onClick={m.openCreate} disabled={!m.ready}>
-                        Tạo khuyến mãi
+                        {t("discounts.form.createTitle")}
                     </button>
                 )}
             </div>
@@ -34,12 +34,12 @@ export default function DiscountsPage() {
             <form className={styles.toolbar} onSubmit={list.search}>
                 <input
                     className={`${controls.input} ${styles.searchInput}`}
-                    placeholder="Tìm theo tên tag..."
+                    placeholder={t("discounts.searchPlaceholder")}
                     value={list.query}
                     onChange={(e) => list.setQuery(e.target.value)}
                 />
                 <button type="submit" className={controls.buttonGhost}>
-                    Tìm
+                    {t("common.search")}
                 </button>
                 {m.ready &&
                     (m.isSuperAdmin ? (
@@ -48,9 +48,9 @@ export default function DiscountsPage() {
                             style={{ width: "auto" }}
                             value={m.filterHotelId ?? ""}
                             onChange={(e) => m.changeFilterHotel(e.target.value ? Number(e.target.value) : null)}
-                            aria-label="Lọc theo khách sạn"
+                            aria-label={t("admin.discounts.filterHotel")}
                         >
-                            <option value="">Tất cả khách sạn</option>
+                            <option value="">{t("admin.discounts.allHotels")}</option>
                             {m.hotels.map((h) => (
                                 <option key={h.id} value={h.id}>
                                     {h.name}
@@ -59,7 +59,7 @@ export default function DiscountsPage() {
                         </select>
                     ) : (
                         <span className={page.scopeNote}>
-                            Khách sạn: {m.hotels[0]?.name ?? (m.myHotelId ? `#${m.myHotelId}` : "—")}
+                            {t("admin.discounts.hotelScope", { name: m.hotels[0]?.name ?? (m.myHotelId ? `#${m.myHotelId}` : "—") })}
                         </span>
                     ))}
             </form>

@@ -9,13 +9,14 @@ export interface JourneyHotel {
     address: string;
     /** Giá/đêm của phòng minh hoạ (pin bản đồ, tổng tiền ở màn thanh toán). */
     price: number;
-    /** Tên phòng được đặt — hiện ở màn thanh toán. */
-    room?: string;
+    /** Key dictionary của tên phòng được đặt — hiện ở màn thanh toán. */
+    roomKey?: string;
 }
 
 export interface JourneyDestination {
     id: string;
-    name: string;
+    /** Key dictionary của tên tỉnh/thành (đổi theo ngôn ngữ đang chọn). */
+    nameKey: string;
     /** null = không hiện số khách sạn ở dòng gợi ý. */
     hotelCount: number | null;
 }
@@ -36,7 +37,7 @@ export const JOURNEY_HOTELS: JourneyHotel[] = [
         name: "Hotel Nikko Saigon",
         address: "235 Nguyen Van Cu, Ho Chi Minh City",
         price: 530_000,
-        room: "Standard Tầng cao",
+        roomKey: "home.journey.room",
         image: thumb(2),
     },
     { id: 70, name: "Pullman Saigon Centre", address: "148 Tran Hung Dao, Ho Chi Minh City", price: 640_000, image: thumb(70) },
@@ -48,8 +49,8 @@ export const JOURNEY_HOTELS: JourneyHotel[] = [
 // Gợi ý điểm đến ở màn tìm kiếm — điểm ĐẦU (Hồ Chí Minh) là chữ được "gõ" vào ô tìm kiếm. Số
 // khách sạn chụp từ backend thật cùng thời điểm (mã tỉnh theo danh mục 34 tỉnh mới).
 export const JOURNEY_DESTINATIONS: JourneyDestination[] = [
-    { id: "79", name: "Hồ Chí Minh", hotelCount: 76 },
-    { id: "01", name: "Hà Nội", hotelCount: 63 },
-    { id: "48", name: "Đà Nẵng", hotelCount: 46 },
-    { id: "56", name: "Khánh Hoà", hotelCount: 27 },
+    { id: "79", nameKey: "home.journey.dest.hcm", hotelCount: 76 },
+    { id: "01", nameKey: "home.journey.dest.hanoi", hotelCount: 63 },
+    { id: "48", nameKey: "home.journey.dest.danang", hotelCount: 46 },
+    { id: "56", nameKey: "home.journey.dest.khanhhoa", hotelCount: 27 },
 ];

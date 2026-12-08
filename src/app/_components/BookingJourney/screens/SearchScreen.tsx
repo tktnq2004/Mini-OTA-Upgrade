@@ -15,7 +15,7 @@ const TYPE_STEP = 0.05;
 // Màn 1 — ô tìm kiếm tự gõ tên điểm đến, gợi ý tỉnh/thành hiện lần lượt bên dưới.
 export default function SearchScreen({ destinations, dateRange }: SearchScreenProps) {
     const { t } = useLanguage();
-    const typed = destinations[0]?.name ?? "";
+    const typed = destinations[0] ? t(destinations[0].nameKey) : "";
     const typedEnd = TYPE_START + typed.length * TYPE_STEP;
 
     return (
@@ -65,7 +65,7 @@ export default function SearchScreen({ destinations, dateRange }: SearchScreenPr
                         <span className={styles.suggestIcon}>
                             <MapPinIcon size={16} weight="light" />
                         </span>
-                        <span className={styles.suggestName}>{destination.name}</span>
+                        <span className={styles.suggestName}>{t(destination.nameKey)}</span>
                         {destination.hotelCount !== null && (
                             <span className={styles.suggestMeta}>
                                 {t("home.hotelsCount", { count: destination.hotelCount })}

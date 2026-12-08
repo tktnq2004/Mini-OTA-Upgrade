@@ -3,7 +3,7 @@ import { BuildingsIcon, MapPinIcon } from "@phosphor-icons/react";
 import MapArt from "../../MapArt/MapArt";
 import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { formatVnd, formatCompactVnd } from "@/lib/format";
+import { formatPrice, formatCompactPrice } from "@/lib/format";
 import type { JourneyHotel } from "../journeyData";
 import styles from "../BookingJourney.module.css";
 
@@ -37,7 +37,7 @@ export default function MapScreen({ hotels }: { hotels: JourneyHotel[] }) {
                         } as CSSProperties
                     }
                 >
-                    {formatCompactVnd(hotel.price)}
+                    {formatCompactPrice(hotel.price)}
                 </span>
             ))}
 
@@ -58,7 +58,7 @@ export default function MapScreen({ hotels }: { hotels: JourneyHotel[] }) {
                             {selected.address}
                         </span>
                         <span className={styles.mapCardPrice}>
-                            <strong>{formatVnd(selected.price)}</strong> {t("room.perNight")}
+                            <strong>{formatPrice(selected.price)}</strong> {t("room.perNight")}
                         </span>
                     </div>
                 </div>

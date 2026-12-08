@@ -5,6 +5,7 @@ import controls from "@/styles/controls.module.css";
 import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback";
 import { useMediaUpload } from "@/hooks/useMediaUpload";
 import type { MediaOwnerType } from "@/lib/media/types";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import styles from "./ThumbnailUploader.module.css";
 
 interface ThumbnailUploaderProps {
@@ -20,6 +21,7 @@ export default function ThumbnailUploader({ ownerType, ownerId }: ThumbnailUploa
   const { images, uploading, error, reload, upload } = useMediaUpload(ownerType, ownerId, "THUMBNAIL");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const current = images[0];
+  const { t } = useLanguage();
 
   // Tải ảnh thumbnail hiện tại từ API.
   useEffect(reload, [reload]);
@@ -35,7 +37,7 @@ export default function ThumbnailUploader({ ownerType, ownerId }: ThumbnailUploa
         {current ? (
           // Mở thẳng URL gốc trên R2 ở tab mới — ảnh thường thì trình xem ảnh có sẵn của
           // trình duyệt (zoom/pan mặc định) là đủ, không cần trang review riêng.
-          <a href={current.url} target="_blank" rel="noopener noreferrer" className={styles.previewLink} title="Xem ảnh gốc ở tab mới">
+          <a href={current.url} target="_blank" rel="noopener noreferrer" className={styles.previewLink} title={t("media.openOriginal")}>
             <ImageWithFallback
               src={current.url}
               alt=""
@@ -45,13 +47,13 @@ export default function ThumbnailUploader({ ownerType, ownerId }: ThumbnailUploa
             />
           </a>
         ) : (
-          <span className={styles.previewFallback}>Chưa có ảnh</span>
+          <span className={styles.previewFallback}>{t("media.noImage")}</span>
         )}
       </div>
 
       <input ref={inputRef} type="file" accept="image/*" hidden onChange={handleFile} />
       <button type="button" className={controls.buttonGhost} onClick={() => inputRef.current?.click()} disabled={uploading}>
-        {uploading ? "Đang tải lên..." : current ? "Đổi ảnh" : "+ Thêm ảnh"}
+        {uploading ? t("media.uploading") : current ? t("media.changeImage") : t("media.addImage")}
       </button>
       {error && <p className={controls.error}>{error}</p>}
     </div>

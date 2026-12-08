@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { CreditCardIcon, HandCoinsIcon } from "@phosphor-icons/react";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { FEATURES } from "@/lib/features";
 import { CardPaymentError } from "@/lib/booking/payment";
 import type { CreateBookingResult, PaymentMethod } from "@/lib/booking/resources";
@@ -139,7 +139,7 @@ export default function PaymentMethodSection({
                         disabled={paying && !FEATURES.allowDoubleSubmit}
                         onClick={handlePayNow}
                     >
-                        {paying ? t("checkout.submitting") : t("checkoutPayment.payNowButton", { total: formatVnd(grandTotal) })}
+                        {paying ? t("checkout.submitting") : t("checkoutPayment.payNowButton", { total: formatPrice(grandTotal) })}
                     </button>
                 </>
             )}

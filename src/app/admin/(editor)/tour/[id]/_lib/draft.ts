@@ -1,4 +1,5 @@
 import type { HotspotInput, HotspotType, TourHotspot } from "@/lib/tour/types";
+import type { Translate } from "@/components/i18n/LanguageProvider";
 
 // Bản nháp hotspot đang sửa trong editor — chưa lưu lên server. `key` chỉ là
 // định danh cục bộ để React/selection phân biệt các hotspot (kể cả hotspot
@@ -53,11 +54,13 @@ export function newDraft(type: HotspotType, yaw: number, pitch: number): Hotspot
 
 // Trả về thông báo lỗi đầu tiên tìm thấy (để chặn lưu và chỉ đúng hotspot
 // sai), hoặc null nếu hợp lệ. Server vẫn kiểm lại — đây chỉ để phản hồi nhanh.
-export function validateDrafts(drafts: HotspotDraft[]): string | null {
+export function validateDrafts(drafts: HotspotDraft[], t: Translate): string | null {
   for (let i = 0; i < drafts.length; i++) {
     const d = drafts[i];
-    if (d.type === "NAVIGATION" && !d.targetSceneId) return `Điểm #${i + 1}${d.nameVi ? ` («${d.nameVi}»)` : ""}: chưa chọn nơi đến`;
-    if (!d.nameVi.trim()) return `Điểm #${i + 1}: cần nhập tên`;
+    if (d.type === "NAVIGATION" && !d.targetSceneId) {
+      return t(d.nameVi ? "tour.draft.noTargetNamed" : "tour.draft.noTarget", { n: i + 1, name: d.nameVi });
+    }
+    if (!d.nameVi.trim()) return t("tour.draft.noName", { n: i + 1 });
   }
   return null;
 }

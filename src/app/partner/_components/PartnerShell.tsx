@@ -6,6 +6,7 @@ import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 import BrandLogo from "@/components/BrandLogo/BrandLogo";
 import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { usePartnerHotel } from "./PartnerHotelProvider";
 import styles from "./PartnerShell.module.css";
@@ -13,17 +14,18 @@ import styles from "./PartnerShell.module.css";
 // permission: mục chỉ hiện khi tài khoản có quyền đó (staff mặc định chỉ có quyền xem
 // đặt phòng/phòng/hotel, không có quyền giảm giá).
 const NAV_ITEMS = [
-    { href: "/partner", label: "Tổng quan", permission: undefined },
-    { href: "/partner/rooms", label: "Phòng", permission: "ROOM_READ" },
-    { href: "/partner/room-types", label: "Loại phòng", permission: "ROOM_TYPE_READ" },
-    { href: "/partner/hotel", label: "Khách sạn", permission: "HOTEL_READ" },
-    { href: "/partner/discounts", label: "Giảm giá", permission: "DISCOUNT_READ" },
-    { href: "/partner/bookings", label: "Đơn đặt phòng", permission: "BOOKING_READ_HOTEL" },
-] satisfies { href: string; label: string; permission: string | undefined }[];
+    { href: "/partner", labelKey: "partner.nav.overview", permission: undefined },
+    { href: "/partner/rooms", labelKey: "partner.nav.rooms", permission: "ROOM_READ" },
+    { href: "/partner/room-types", labelKey: "partner.nav.roomTypes", permission: "ROOM_TYPE_READ" },
+    { href: "/partner/hotel", labelKey: "partner.nav.hotel", permission: "HOTEL_READ" },
+    { href: "/partner/discounts", labelKey: "partner.nav.discounts", permission: "DISCOUNT_READ" },
+    { href: "/partner/bookings", labelKey: "partner.nav.bookings", permission: "BOOKING_READ_HOTEL" },
+] satisfies { href: string; labelKey: string; permission: string | undefined }[];
 
-const ROLE_LABEL: Record<string, string> = {
-    ROLE_OWNER: "Chủ khách sạn",
-    ROLE_STAFF: "Nhân viên",
+// Key dictionary theo tên role hệ thống; role tự đặt tên thì hiện nguyên tên.
+const ROLE_LABEL_KEY: Record<string, string> = {
+    ROLE_OWNER: "partner.role.owner",
+    ROLE_STAFF: "partner.role.staff",
 };
 
 interface PartnerShellProps {
@@ -37,6 +39,7 @@ export default function PartnerShell({ user, children }: PartnerShellProps) {
     const { me, hasPermission } = useAdminAccess();
     const { hotel } = usePartnerHotel();
     const { theme, toggleTheme } = useTheme();
+    const { language, toggleLanguage, t } = useLanguage();
 
     const handleLogout = async () => {
         await fetch("/api/admin/auth/logout", { method: "POST" });
@@ -45,7 +48,7 @@ export default function PartnerShell({ user, children }: PartnerShellProps) {
     };
 
     const roleName = me?.role?.roleName;
-    const roleLabel = roleName ? (ROLE_LABEL[roleName] ?? roleName) : "";
+    const roleLabel = roleName ? (ROLE_LABEL_KEY[roleName] ? t(ROLE_LABEL_KEY[roleName]) : roleName) : "";
     const isActive = (href: string) => (href === "/partner" ? pathname === "/partner" : pathname.startsWith(href));
     const visibleItems = NAV_ITEMS.filter((item) => !item.permission || hasPermission(item.permission));
     // Mở thẳng URL của mục không có quyền (vd. staff vào /partner/discounts): báo rõ thay
@@ -79,7 +82,7 @@ export default function PartnerShell({ user, children }: PartnerShellProps) {
                     </div>
                 </div>
 
-                <nav className={styles.nav} aria-label="Menu Partner">
+                <nav className={styles.nav} aria-label={t("partner.nav.aria")}>
                     {visibleItems.map((item) => {
                         const active = isActive(item.href);
                         return (
@@ -89,13 +92,13 @@ export default function PartnerShell({ user, children }: PartnerShellProps) {
                                 className={active ? styles.navLinkActive : styles.navLink}
                                 aria-current={active ? "page" : undefined}
                             >
-                                {item.label}
+                                {t(item.labelKey)}
                             </Link>
                         );
                     })}
                     <span className={styles.navSoon}>
-                        Nhân viên &amp; vai trò
-                        <span className={styles.soonTag}>Sắp có</span>
+                        {t("partner.nav.staffRoles")}
+                        <span className={styles.soonTag}>{t("partner.nav.soon")}</span>
                     </span>
                 </nav>
 
@@ -108,13 +111,21 @@ export default function PartnerShell({ user, children }: PartnerShellProps) {
                         <button
                             type="button"
                             className={styles.iconButton}
+                            onClick={toggleLanguage}
+                            aria-label={t("nav.languageToggle")}
+                        >
+                            {language === "vi" ? "EN" : "VI"}
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.iconButton}
                             onClick={toggleTheme}
-                            aria-label={theme === "light" ? "Chuyển giao diện tối" : "Chuyển giao diện sáng"}
+                            aria-label={theme === "light" ? t("nav.themeToDark") : t("nav.themeToLight")}
                         >
                             {theme === "light" ? <MoonIcon size={15} weight="bold" /> : <SunIcon size={15} weight="bold" />}
                         </button>
                         <button type="button" className={styles.logoutButton} onClick={handleLogout}>
-                            Đăng xuất
+                            {t("nav.logout")}
                         </button>
                     </div>
                 </div>
@@ -123,9 +134,9 @@ export default function PartnerShell({ user, children }: PartnerShellProps) {
             <main className={styles.content}>
                 {forbidden ? (
                     <div className={styles.forbidden}>
-                        <h1>Bạn không có quyền xem mục này</h1>
-                        <p>Tài khoản của bạn chưa được cấp quyền cho &quot;{currentItem?.label}&quot;. Liên hệ chủ khách sạn nếu cần.</p>
-                        <Link href="/partner">Về Tổng quan</Link>
+                        <h1>{t("partner.forbidden.title")}</h1>
+                        <p>{t("partner.forbidden.body", { section: currentItem ? t(currentItem.labelKey) : "" })}</p>
+                        <Link href="/partner">{t("partner.forbidden.back")}</Link>
                     </div>
                 ) : (
                     children

@@ -9,12 +9,14 @@ import ProvinceWardSelect from "@/components/admin/ProvinceWardSelect";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import { deleteHotel, listHotels } from "@/lib/admin/resources";
 import type { Hotel } from "@/lib/admin/types";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 export default function HotelsPage() {
     // Ẩn/hiện từng nút theo đúng permission (GET /auth/me), không theo cả
     // module: hasModule("HOTEL") cho qua cả người chỉ có HOTEL_READ, nút
     // "Thêm khách sạn"/"Xoá" sẽ hiện ra rồi bấm vào mới bị backend chặn 403.
     const { hasPermission } = useAdminAccess();
+    const { t } = useLanguage();
     const canCreateHotel = hasPermission("HOTEL_CREATE");
     const canDeleteHotel = hasPermission("HOTEL_DELETE_OWN") || hasPermission("HOTEL_DELETE_ALL");
     const [hotels, setHotels] = useState<Hotel[]>([]);
@@ -35,7 +37,7 @@ export default function HotelsPage() {
                 setHotels(res.result);
                 setTotalPages(res.meta.totalPages || 1);
             })
-            .catch((e) => setError(e instanceof AdminApiError ? e.message : "Không tải được danh sách"))
+            .catch((e) => setError(e instanceof AdminApiError ? e.message : "common.loadListFailed"))
             .finally(() => setLoading(false));
     };
 
@@ -48,12 +50,12 @@ export default function HotelsPage() {
     };
 
     const handleDelete = async (id: number) => {
-        if (!confirm("Xoá khách sạn này? Toàn bộ phòng, ảnh và tour 360° của khách sạn cũng sẽ bị xoá vĩnh viễn.")) return;
+        if (!confirm(t("admin.hotels.confirmDelete"))) return;
         try {
             await deleteHotel(id);
             load();
         } catch (e) {
-            setError(e instanceof AdminApiError ? e.message : "Xoá thất bại");
+            setError(e instanceof AdminApiError ? e.message : t("common.deleteFailed"));
         }
     };
 
@@ -61,12 +63,12 @@ export default function HotelsPage() {
         <div>
             <div className={styles.pageHeader}>
                 <div>
-                    <h1 className={styles.pageTitle}>Khách sạn</h1>
-                    <p className={styles.pageSubtitle}>Quản lý khách sạn — bấm vào một dòng để sửa và quản lý phòng.</p>
+                    <h1 className={styles.pageTitle}>{t("admin.hotels.title")}</h1>
+                    <p className={styles.pageSubtitle}>{t("admin.hotels.subtitle")}</p>
                 </div>
                 {canCreateHotel && (
                     <Link href="/admin/hotels/new" className={controls.button}>
-                        Thêm khách sạn
+                        {t("admin.hotels.add")}
                     </Link>
                 )}
             </div>
@@ -82,16 +84,16 @@ export default function HotelsPage() {
 
                 <input
                     className={`${controls.input} ${styles.searchInput}`}
-                    placeholder="Tìm theo tên khách sạn..."
+                    placeholder={t("admin.hotels.searchPlaceholder")}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                 />
                 <button type="submit" className={controls.buttonGhost}>
-                    Tìm
+                    {t("common.search")}
                 </button>
             </form>
 
-            {error && <p className={controls.error}>{error}</p>}
+            {error && <p className={controls.error}>{t(error)}</p>}
 
             <div className={styles.panel}>
                 <div className={styles.tableWrap}>
@@ -99,9 +101,9 @@ export default function HotelsPage() {
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Tên</th>
-                                <th>Địa chỉ</th>
-                                <th>Phường/xã (tỉnh)</th>
+                                <th>{t("common.name")}</th>
+                                <th>{t("partner.hotel.address")}</th>
+                                <th>{t("admin.hotels.colWard")}</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -117,11 +119,11 @@ export default function HotelsPage() {
                                     <td>
                                         <div className={styles.rowActions}>
                                             <Link href={`/admin/hotels/${h.id}`} className={styles.linkButton}>
-                                                Sửa
+                                                {t("common.edit")}
                                             </Link>
                                             {canDeleteHotel && (
                                                 <button type="button" className={styles.linkButtonDanger} onClick={() => handleDelete(h.id)}>
-                                                    Xoá
+                                                    {t("common.delete")}
                                                 </button>
                                             )}
                                         </div>
@@ -130,15 +132,15 @@ export default function HotelsPage() {
                             ))}
                         </tbody>
                     </table>
-                    {!loading && hotels.length === 0 && <p className={styles.emptyState}>Không có khách sạn nào</p>}
-                    {loading && <p className={styles.emptyState}>Đang tải...</p>}
+                    {!loading && hotels.length === 0 && <p className={styles.emptyState}>{t("admin.hotels.empty")}</p>}
+                    {loading && <p className={styles.emptyState}>{t("common.loading")}</p>}
                 </div>
                 <div className={styles.pagination}>
                     <button type="button" className={controls.buttonGhost} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                        Trước
+                        {t("common.prev")}
                     </button>
                     <span>
-                        Trang {page}/{totalPages}
+                        {t("common.pageOf", { page, total: totalPages })}
                     </span>
                     <button
                         type="button"
@@ -146,7 +148,7 @@ export default function HotelsPage() {
                         disabled={page >= totalPages}
                         onClick={() => setPage((p) => p + 1)}
                     >
-                        Sau
+                        {t("common.next")}
                     </button>
                 </div>
             </div>

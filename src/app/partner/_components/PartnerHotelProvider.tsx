@@ -25,7 +25,8 @@ export function PartnerHotelProvider({ children }: { children: ReactNode }) {
             setHotel(await getMyHotel());
             setError("");
         } catch (e) {
-            setError(e instanceof AdminApiError ? e.message : "Không tải được khách sạn của bạn");
+            // Lưu key dictionary — trang hiển thị bằng t(error) (message backend thì giữ nguyên).
+            setError(e instanceof AdminApiError ? e.message : "partner.error.loadHotel");
         }
     }, []);
 

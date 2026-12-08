@@ -6,6 +6,7 @@ import { CaretDownIcon, WarningIcon } from "@phosphor-icons/react";
 import type { TourScene } from "@/lib/tour/types";
 import type { TargetGroup } from "../_lib/tools";
 import styles from "../TourEditor.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 interface TargetPickerProps {
   value: TourScene | undefined;
@@ -21,6 +22,7 @@ interface TargetPickerProps {
 // đọc tên. Danh sách đã lọc + xếp theo nút đang dùng (lib targetGroups).
 export default function TargetPicker({ value, invalid, groups, defaultOpen, onChange }: TargetPickerProps) {
   const [open, setOpen] = useState(Boolean(defaultOpen));
+  const { t } = useLanguage();
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -56,17 +58,17 @@ export default function TargetPicker({ value, invalid, groups, defaultOpen, onCh
           </>
         ) : invalid ? (
           <span className={styles.pickerPlaceholder}>
-            <WarningIcon size={14} weight="fill" /> Nơi đến không còn — chọn lại
+            <WarningIcon size={14} weight="fill" /> {t("tour.picker.invalid")}
           </span>
         ) : (
-          <span className={styles.pickerPlaceholder}>Chọn nơi đến…</span>
+          <span className={styles.pickerPlaceholder}>{t("tour.picker.placeholder")}</span>
         )}
         <CaretDownIcon size={12} weight="bold" />
       </button>
 
       {open && (
         <div className={styles.pickerList} role="listbox">
-          {empty && <p className={styles.hint} style={{ padding: 10 }}>Không có ảnh nào nối được tới bằng nút này.</p>}
+          {empty && <p className={styles.hint} style={{ padding: 10 }}>{t("tour.picker.empty")}</p>}
           {groups.map((group) => (
             <div key={group.label}>
               <p className={styles.pickerGroup}>{group.label}</p>
@@ -86,7 +88,7 @@ export default function TargetPicker({ value, invalid, groups, defaultOpen, onCh
                     <Image src={scene.imageUrl} alt="" fill sizes="56px" className={styles.sceneThumb} />
                   </span>
                   <span className={styles.pickerName}>{scene.nameVi}</span>
-                  {scene.entry && <span className={styles.badge}>Bắt đầu</span>}
+                  {scene.entry && <span className={styles.badge}>{t("tour.rail.start")}</span>}
                 </button>
               ))}
             </div>

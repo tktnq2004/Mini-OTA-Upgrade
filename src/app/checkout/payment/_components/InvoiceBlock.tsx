@@ -10,7 +10,7 @@ import {
     UserIcon,
 } from "@phosphor-icons/react";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { formatDateVn, formatVnd } from "@/lib/format";
+import { formatDateVn, formatPrice } from "@/lib/format";
 import { nightsBetween } from "@/lib/searchFilters";
 import { bookingPayable, type CreateBookingResult } from "@/lib/booking/resources";
 import styles from "../payment.module.css";
@@ -76,13 +76,13 @@ export default function InvoiceBlock({ booking, email }: InvoiceBlockProps) {
                             <BedIcon size={14} weight="light" />
                             <span className={styles.invoiceRoomName}>{room.roomName}</span>
                             <span className={styles.invoiceRoomPrice}>
-                                {formatVnd(room.pricePerNight)} × {nights}
+                                {formatPrice(room.pricePerNight)} × {nights}
                             </span>
                         </div>
                         {room.discounts?.map((d, i) => (
                             <div key={d.discountId ?? i} className={styles.invoiceDiscountRow}>
                                 <span>{t("discount.line", { name: d.name, count: d.nights })}</span>
-                                <span>-{formatVnd(d.amount)}</span>
+                                <span>-{formatPrice(d.amount)}</span>
                             </div>
                         ))}
                     </div>
@@ -121,18 +121,18 @@ export default function InvoiceBlock({ booking, email }: InvoiceBlockProps) {
                 <div className={styles.invoiceDiscountSummary}>
                     <div>
                         <span>{t("discount.subtotal")}</span>
-                        <span>{formatVnd(booking.subtotalAmount ?? grandTotal + discountAmount)}</span>
+                        <span>{formatPrice(booking.subtotalAmount ?? grandTotal + discountAmount)}</span>
                     </div>
                     <div className={styles.invoiceDiscountRow}>
                         <span>{t("discount.totalDiscount")}</span>
-                        <span>-{formatVnd(discountAmount)}</span>
+                        <span>-{formatPrice(discountAmount)}</span>
                     </div>
                 </div>
             )}
 
             <div className={styles.invoiceTotalRow}>
                 <span>{t("wishlist.summaryTotal")}</span>
-                <strong>{formatVnd(grandTotal)}</strong>
+                <strong>{formatPrice(grandTotal)}</strong>
             </div>
 
             <div className={styles.invoiceCode}>

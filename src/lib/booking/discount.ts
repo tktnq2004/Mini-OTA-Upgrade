@@ -1,5 +1,5 @@
 import { addDaysIso } from "@/lib/searchFilters";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 
 // Tính giá XEM TRƯỚC sau khuyến mãi — chạy y hệt quy tắc backend (docs/
 // DISCOUNT_API.md mục 1) để tag/giá gạch ngang/tổng ở checkout khớp với số
@@ -138,9 +138,9 @@ export function headlineDiscount(
   return quoteRoom(room, checkIn, checkOut).applied[0] ?? null;
 }
 
-// "-20%" / "-50.000 ₫"
+// "-20%" / "-$50"
 export function formatDiscountBadge(discount: Pick<RoomDiscount, "discountValue" | "discountUnit">): string {
   return discount.discountUnit === "PERCENT"
     ? `-${discount.discountValue}%`
-    : `-${formatVnd(discount.discountValue)}`;
+    : `-${formatPrice(discount.discountValue)}`;
 }

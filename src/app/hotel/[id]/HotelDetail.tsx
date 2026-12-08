@@ -13,7 +13,7 @@ import {
     ArrowsClockwiseIcon,
 } from "@phosphor-icons/react";
 import type { Hotel } from "@/lib/hotels/types";
-import { formatDateVn, formatVnd } from "@/lib/format";
+import { formatDateVn, formatPrice } from "@/lib/format";
 import { roomCapacity } from "@/lib/hotels/roomType";
 import { rememberHotelView } from "@/lib/recentlyViewed";
 import {
@@ -232,7 +232,7 @@ export default function HotelDetail({ hotel, coverImage, roomThumbnails, tour }:
                             <div className={styles.priceLabelRow}>
                                 <span className={controls.label}>{t("hotel.maxPriceLabel")}</span>
                                 <span className={styles.priceValue}>
-                                    {maxPrice >= PRICE_CEILING ? t("hotel.unlimitedPrice") : formatVnd(maxPrice)}
+                                    {maxPrice >= PRICE_CEILING ? t("hotel.unlimitedPrice") : formatPrice(maxPrice)}
                                 </span>
                             </div>
                             <input

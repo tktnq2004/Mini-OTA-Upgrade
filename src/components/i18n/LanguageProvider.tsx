@@ -6,6 +6,9 @@ import en from "./dictionaries/en.json";
 
 export type Language = "vi" | "en";
 
+/** Hàm dịch: key -> chuỗi theo ngôn ngữ đang chọn; thiếu key thì trả lại chính key. */
+export type Translate = (key: string, params?: Record<string, string | number>) => string;
+
 type Dictionary = Record<string, string>;
 
 const DICTIONARIES: Record<Language, Dictionary> = { vi, en };
@@ -15,12 +18,13 @@ const STORAGE_KEY = "MiniOTA-language";
 interface LanguageContextValue {
     language: Language;
     toggleLanguage: () => void;
-    t: (key: string, params?: Record<string, string | number>) => string;
+    t: Translate;
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-function translate(language: Language, key: string, params?: Record<string, string | number>) {
+// Export để hàm thuần/test (ngoài React) dịch được: translate("vi", key, params).
+export function translate(language: Language, key: string, params?: Record<string, string | number>) {
     let value = DICTIONARIES[language][key] ?? key;
     if (params) {
         for (const [paramKey, paramValue] of Object.entries(params)) {
@@ -31,7 +35,7 @@ function translate(language: Language, key: string, params?: Record<string, stri
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-    const [language, setLanguage] = useState<Language>("vi");
+    const [language, setLanguage] = useState<Language>("en");
 
     useEffect(() => {
         // Đồng bộ với localStorage (hệ thống ngoài React) — không đọc được

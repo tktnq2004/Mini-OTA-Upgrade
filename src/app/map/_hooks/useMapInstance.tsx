@@ -9,7 +9,7 @@ import type { Feature, FeatureCollection, Point } from "geojson";
 import type { Hotel } from "@/lib/hotels/types";
 import { getProvinceById } from "@/data/locations.data";
 import type { BoundsBox } from "@/lib/geo";
-import { formatCompactVnd } from "@/lib/format";
+import { formatCompactPrice } from "@/lib/format";
 import HotelPopupCard from "../_components/HotelPopupCard";
 import { ensureHotelMarkerIcons, hotelMarkerIconId } from "../_components/HotelMarkerBadge";
 import { computePopupOffset, pickPopupAnchor } from "../_components/popupAnchor";
@@ -66,7 +66,7 @@ const pillFilterAt = (overlap: boolean): FilterSpecification | null =>
     overlap ? null : ["==", ["get", "hasPrice"], true];
 
 function hotelLabel(hotel: Hotel, noPriceLabel: string): string {
-    return hotel.averagePrice != null ? formatCompactVnd(hotel.averagePrice) : noPriceLabel;
+    return hotel.averagePrice != null ? formatCompactPrice(hotel.averagePrice) : noPriceLabel;
 }
 
 interface HotelMarkerProperties {

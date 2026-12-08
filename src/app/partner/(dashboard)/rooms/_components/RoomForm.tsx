@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import controls from "@/styles/controls.module.css";
 import DiscountTag from "@/components/DiscountTag/DiscountTag";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import MediaGallery from "@/components/media/MediaGallery";
 import ThumbnailUploader from "@/components/media/ThumbnailUploader";
 import { AdminApiError, conflictLines } from "@/lib/admin/apiClient";
 import { createRoom, deleteRoom, updateRoom } from "@/lib/admin/resources";
 import type { Discount, Room, RoomType } from "@/lib/admin/types";
 import { formatDateVn } from "@/lib/format";
-import { roomTypePolicyLabels } from "@/lib/hotels/roomType";
+import { roomTypePolicyKeys } from "@/lib/hotels/roomType";
 import form from "../../../_components/EditForm.module.css";
 import { usePartnerHotel } from "../../../_components/PartnerHotelProvider";
 import styles from "../../../partner.module.css";
@@ -51,6 +52,7 @@ const sameValues = (a: RoomValues, b: RoomValues) => JSON.stringify(a) === JSON.
 // tin + giá, cột phụ là ảnh + tóm tắt loại phòng + khuyến mãi; thanh lưu dính đáy trang.
 export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit, canDelete }: RoomFormProps) {
     const router = useRouter();
+    const { t, language } = useLanguage();
     const { reload } = usePartnerHotel();
     const [initial, setInitial] = useState<RoomValues>(() => toValues(room));
     const [values, setValues] = useState<RoomValues>(initial);
@@ -58,7 +60,7 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
     const [saving, setSaving] = useState(false);
     const dirty = !sameValues(values, initial);
     const set = (patch: Partial<RoomValues>) => setValues((v) => ({ ...v, ...patch }));
-    const selectedType = roomTypes?.find((t) => t.id === values.roomTypeId) ?? null;
+    const selectedType = roomTypes?.find((rt) => rt.id === values.roomTypeId) ?? null;
 
     // Rời trang khi còn thay đổi chưa lưu -> trình duyệt hỏi lại.
     useEffect(() => {
@@ -70,9 +72,9 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        if (!values.name.trim()) return setError("Nhập tên phòng");
-        if (!(values.price > 0)) return setError("Giá mỗi đêm phải lớn hơn 0");
-        if (!values.roomTypeId) return setError("Chọn loại phòng");
+        if (!values.name.trim()) return setError(t("partner.room.errorName"));
+        if (!(values.price > 0)) return setError(t("partner.room.errorPrice"));
+        if (!values.roomTypeId) return setError(t("partner.room.errorType"));
         setError("");
         setSaving(true);
         const fields = {
@@ -94,7 +96,7 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
                 router.replace(`/partner/rooms/${created.id}`);
             }
         } catch (err) {
-            setError(err instanceof AdminApiError ? err.message : "Lưu phòng thất bại");
+            setError(err instanceof AdminApiError ? err.message : t("partner.room.saveFailed"));
         } finally {
             setSaving(false);
         }
@@ -104,7 +106,7 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
     // sách; hỏi lại rồi mới xoá kèm (giống trang admin).
     const handleDelete = async () => {
         if (!room) return;
-        if (!confirm(`Xoá phòng "${room.name}"? Toàn bộ ảnh và panorama của phòng cũng bị xoá vĩnh viễn.`)) return;
+        if (!confirm(t("partner.room.confirmDelete", { name: room.name }))) return;
         const done = async () => {
             setInitial(values);
             await reload();
@@ -116,38 +118,43 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
         } catch (err) {
             if (err instanceof AdminApiError && err.status === 409) {
                 const proceed = confirm(
-                    `Panorama của phòng "${room.name}" đang được liên kết từ:\n\n` +
-                        conflictLines(err)
+                    t("partner.room.confirmDeleteLinked", {
+                        name: room.name,
+                        links: conflictLines(err)
                             .map((line) => `• ${line}`)
-                            .join("\n") +
-                        "\n\nXoá phòng sẽ gỡ luôn các liên kết trên. Vẫn xoá?"
+                            .join("\n"),
+                    })
                 );
                 if (!proceed) return;
                 try {
                     await deleteRoom(room.id, true);
                     await done();
                 } catch (err2) {
-                    setError(err2 instanceof AdminApiError ? err2.message : "Xoá phòng thất bại");
+                    setError(err2 instanceof AdminApiError ? err2.message : t("partner.room.deleteFailed"));
                 }
                 return;
             }
-            setError(err instanceof AdminApiError ? err.message : "Xoá phòng thất bại");
+            setError(err instanceof AdminApiError ? err.message : t("partner.room.deleteFailed"));
         }
     };
 
     return (
         <form onSubmit={handleSubmit}>
             <Link href="/partner/rooms" className={form.back}>
-                ← Danh sách phòng
+                {t("partner.room.backToList")}
             </Link>
 
             <header className={styles.header}>
                 <div>
-                    <h1 className={styles.title}>{room ? room.name : "Thêm phòng"}</h1>
+                    <h1 className={styles.title}>{room ? room.name : t("partner.room.addTitle")}</h1>
                     <p className={styles.subtitle}>
                         {room
-                            ? `Phòng #${room.id}${room.updatedAt ? ` · cập nhật ${formatDateVn(room.updatedAt)}` : ""}`
-                            : "Điền thông tin phòng. Tạo xong bạn tải ảnh đại diện và panorama ngay trên trang này."}
+                            ? `${t("partner.room.numbered", { id: room.id })}${
+                                  room.updatedAt
+                                      ? ` · ${t("partner.room.updatedOn", { date: formatDateVn(room.updatedAt, language) })}`
+                                      : ""
+                              }`
+                            : t("partner.room.addHint")}
                     </p>
                 </div>
                 {room && (
@@ -158,11 +165,11 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
                             rel="noopener"
                             className={controls.buttonGhost}
                         >
-                            Xem như khách ↗
+                            {t("partner.room.viewAsGuest")}
                         </Link>
                         {canDelete && (
                             <button type="button" className={styles.dangerButton} onClick={handleDelete}>
-                                Xoá phòng
+                                {t("partner.room.delete")}
                             </button>
                         )}
                     </div>
@@ -172,10 +179,10 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
             <div className={form.columns}>
                 <fieldset className={`${styles.fieldset} ${form.main}`} disabled={!canEdit}>
                     <section className={styles.card}>
-                        <h2 className={styles.cardTitle}>Thông tin cơ bản</h2>
+                        <h2 className={styles.cardTitle}>{t("partner.hotel.basicInfo")}</h2>
                         <div className={controls.field}>
                             <label className={controls.label} htmlFor="room-name">
-                                Tên phòng
+                                {t("partner.room.name")}
                             </label>
                             <input
                                 id="room-name"
@@ -186,7 +193,7 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
                         </div>
                         <div className={controls.field}>
                             <label className={controls.label} htmlFor="room-type">
-                                Loại phòng
+                                {t("partner.nav.roomTypes")}
                             </label>
                             <select
                                 id="room-type"
@@ -194,28 +201,28 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
                                 value={values.roomTypeId || ""}
                                 onChange={(e) => set({ roomTypeId: Number(e.target.value) })}
                             >
-                                <option value="">{roomTypes === null ? "Đang tải..." : "— Chọn loại phòng —"}</option>
-                                {(roomTypes ?? []).map((t) => (
-                                    <option key={t.id} value={t.id}>
-                                        {t.roomTypeName} · tối đa {t.capacity} khách
+                                <option value="">{roomTypes === null ? t("common.loading") : t("partner.room.pickType")}</option>
+                                {(roomTypes ?? []).map((rt) => (
+                                    <option key={rt.id} value={rt.id}>
+                                        {rt.roomTypeName} · {t("room.maxGuests", { count: rt.capacity })}
                                     </option>
                                 ))}
                             </select>
                             {roomTypes?.length === 0 ? (
                                 <span className={form.hint}>
-                                    Khách sạn chưa có loại phòng nào —{" "}
+                                    {t("partner.room.noTypesPrefix")}{" "}
                                     <Link href="/partner/room-types/new" className={styles.link}>
-                                        tạo loại phòng
+                                        {t("partner.room.noTypesLink")}
                                     </Link>{" "}
-                                    trước.
+                                    {t("partner.room.noTypesSuffix")}
                                 </span>
                             ) : (
-                                <span className={form.hint}>Sức chứa, chính sách, tiện nghi, hướng nhìn lấy theo loại phòng.</span>
+                                <span className={form.hint}>{t("partner.room.typeHint")}</span>
                             )}
                         </div>
                         <div className={controls.field}>
                             <label className={controls.label} htmlFor="room-description">
-                                Mô tả
+                                {t("partner.room.description")}
                             </label>
                             <textarea
                                 id="room-description"
@@ -224,26 +231,26 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
                                 value={values.description}
                                 onChange={(e) => set({ description: e.target.value })}
                             />
-                            <span className={form.hint}>Khách thấy đoạn này ở trang chi tiết phòng.</span>
+                            <span className={form.hint}>{t("partner.room.descriptionHint")}</span>
                         </div>
                     </section>
 
                     <section className={styles.card}>
-                        <h2 className={styles.cardTitle}>Giá</h2>
+                        <h2 className={styles.cardTitle}>{t("partner.room.price")}</h2>
                         <div className={controls.field}>
                             <label className={controls.label} htmlFor="room-price">
-                                Giá mỗi đêm
+                                {t("partner.room.pricePerNight")}
                             </label>
                             <div className={form.priceField}>
                                 <input
                                     id="room-price"
                                     type="number"
                                     min={0}
-                                    step={1000}
+                                    step="0.01"
                                     value={values.price || ""}
                                     onChange={(e) => set({ price: Number(e.target.value) })}
                                 />
-                                <span>₫ / đêm</span>
+                                <span>{t("partner.room.usdPerNight")}</span>
                             </div>
                         </div>
                     </section>
@@ -251,15 +258,15 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
 
                 <div className={form.side}>
                     <section className={styles.card}>
-                        <h2 className={styles.cardTitle}>Ảnh đại diện</h2>
+                        <h2 className={styles.cardTitle}>{t("partner.hotel.cover")}</h2>
                         {room ? (
                             canEdit ? (
                                 <ThumbnailUploader ownerType="ROOM" ownerId={room.id} />
                             ) : (
-                                <p className={styles.muted}>{room.thumbnail ? "Đã có ảnh đại diện." : "Chưa có ảnh đại diện."}</p>
+                                <p className={styles.muted}>{room.thumbnail ? t("partner.room.hasCover") : t("partner.room.noCover")}</p>
                             )
                         ) : (
-                            <p className={styles.muted}>Tải ảnh sau khi tạo phòng.</p>
+                            <p className={styles.muted}>{t("partner.room.uploadAfterCreate")}</p>
                         )}
                     </section>
 
@@ -268,55 +275,55 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
                             <h2 className={styles.cardTitle}>Panorama 360°</h2>
                             {room && canEdit && (
                                 <Link href={`/admin/tour/${hotelId}`} target="_blank" rel="noopener" className={styles.link}>
-                                    Sửa tour ↗
+                                    {t("partner.room.editTour")}
                                 </Link>
                             )}
                         </div>
                         {room && canEdit ? (
                             <MediaGallery ownerType="ROOM" ownerId={room.id} kind="PANORAMA" />
                         ) : (
-                            <p className={styles.muted}>{room ? "Chỉ người có quyền sửa phòng mới tải panorama." : "Tải panorama sau khi tạo phòng."}</p>
+                            <p className={styles.muted}>{room ? t("partner.room.panoramaNoPermission") : t("partner.room.panoramaAfterCreate")}</p>
                         )}
                     </section>
 
                     <section className={styles.card}>
                         <div className={styles.cardHead}>
-                            <h2 className={styles.cardTitle}>Theo loại phòng</h2>
+                            <h2 className={styles.cardTitle}>{t("partner.room.fromType")}</h2>
                             {selectedType && (
                                 <Link href={`/partner/room-types/${selectedType.id}`} className={styles.link}>
-                                    Sửa loại →
+                                    {t("partner.room.editType")}
                                 </Link>
                             )}
                         </div>
                         {selectedType ? (
                             <dl className={form.summary}>
-                                <dt>Sức chứa</dt>
-                                <dd>Tối đa {selectedType.capacity} khách</dd>
-                                <dt>Chính sách</dt>
-                                <dd>{roomTypePolicyLabels(selectedType).join(" · ")}</dd>
-                                <dt>Tiện nghi</dt>
+                                <dt>{t("partner.room.capacity")}</dt>
+                                <dd>{t("room.maxGuests", { count: selectedType.capacity })}</dd>
+                                <dt>{t("partner.room.policies")}</dt>
+                                <dd>{roomTypePolicyKeys(selectedType).map((k) => t(k)).join(" · ")}</dd>
+                                <dt>{t("partner.col.amenities")}</dt>
                                 <dd>{selectedType.amenities.map((a) => a.name).join(", ") || "—"}</dd>
-                                <dt>Hướng nhìn</dt>
+                                <dt>{t("partner.room.views")}</dt>
                                 <dd>{selectedType.views.map((v) => v.name).join(", ") || "—"}</dd>
                             </dl>
                         ) : (
-                            <p className={styles.muted}>Chọn loại phòng để xem sức chứa, chính sách, tiện nghi.</p>
+                            <p className={styles.muted}>{t("partner.room.pickTypeHint")}</p>
                         )}
                     </section>
 
                     {room && discounts.length > 0 && (
                         <section className={styles.card}>
-                            <h2 className={styles.cardTitle}>Giảm giá đang áp dụng</h2>
+                            <h2 className={styles.cardTitle}>{t("partner.room.activeDiscounts")}</h2>
                             {discounts.map((d) => (
                                 <div key={d.id} className={styles.lineRow}>
                                     <DiscountTag discount={d} />
                                     <span className={form.hint}>
-                                        {formatDateVn(d.startDate)} – {formatDateVn(d.endDate)}
+                                        {formatDateVn(d.startDate, language)} – {formatDateVn(d.endDate, language)}
                                     </span>
                                 </div>
                             ))}
                             <Link href="/partner/discounts" className={styles.link}>
-                                Quản lý giảm giá →
+                                {t("partner.room.manageDiscounts")}
                             </Link>
                         </section>
                     )}
@@ -331,17 +338,17 @@ export default function RoomForm({ hotelId, room, roomTypes, discounts, canEdit,
                         </span>
                     ) : (
                         <span className={dirty ? form.dirty : form.clean}>
-                            {dirty ? "● Có thay đổi chưa lưu" : room ? "Đã lưu mọi thay đổi" : ""}
+                            {dirty ? t("partner.form.unsaved") : room ? t("partner.form.allSaved") : ""}
                         </span>
                     )}
                     <div className={form.saveActions}>
                         {room && dirty && (
                             <button type="button" className={controls.buttonGhost} onClick={() => setValues(initial)}>
-                                Huỷ thay đổi
+                                {t("partner.form.discard")}
                             </button>
                         )}
                         <button type="submit" className={controls.button} disabled={saving || (room !== null && !dirty)}>
-                            {saving ? "Đang lưu..." : room ? "Lưu thay đổi" : "Tạo phòng"}
+                            {saving ? t("common.saving") : room ? t("partner.form.saveChanges") : t("partner.room.create")}
                         </button>
                     </div>
                 </div>

@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { CompassIcon, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import PanoramaCanvas, { type PanoramaViewHandle } from "@/components/panorama/PanoramaCanvas";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import styles from "./PanoramaReviewView.module.css";
 
 // Mỗi lần bấm nút zoom đổi FOV bấy nhiêu độ — cùng bước với ViewControls của editor hotspot.
@@ -17,6 +18,7 @@ const ZOOM_STEP = 8;
 // Lỗi tải ảnh (404, CORS...) đã được PanoramaCanvas tự hiện, không cần xử lý thêm ở đây.
 export default function PanoramaReviewView() {
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
   const src = searchParams.get("src") ?? "";
 
   const viewRef = useRef<PanoramaViewHandle | null>(null);
@@ -26,7 +28,7 @@ export default function PanoramaReviewView() {
       <div className={styles.root}>
         <div className={styles.center}>
           <WarningCircleIcon size={32} weight="light" />
-          <p>Thiếu đường dẫn panorama.</p>
+          <p>{t("media.review.missingSrc")}</p>
         </div>
       </div>
     );
@@ -38,13 +40,13 @@ export default function PanoramaReviewView() {
         <PanoramaCanvas ref={viewRef} imageUrl={src} hotspots={[]} />
 
         <div className={styles.controls}>
-          <button type="button" className={styles.controlButton} onClick={() => viewRef.current?.zoom(-ZOOM_STEP)} title="Phóng to" aria-label="Phóng to">
+          <button type="button" className={styles.controlButton} onClick={() => viewRef.current?.zoom(-ZOOM_STEP)} title={t("media.review.zoomIn")} aria-label={t("media.review.zoomIn")}>
             <MagnifyingGlassPlusIcon size={16} weight="bold" />
           </button>
-          <button type="button" className={styles.controlButton} onClick={() => viewRef.current?.zoom(ZOOM_STEP)} title="Thu nhỏ" aria-label="Thu nhỏ">
+          <button type="button" className={styles.controlButton} onClick={() => viewRef.current?.zoom(ZOOM_STEP)} title={t("media.review.zoomOut")} aria-label={t("media.review.zoomOut")}>
             <MagnifyingGlassMinusIcon size={16} weight="bold" />
           </button>
-          <button type="button" className={styles.controlButton} onClick={() => viewRef.current?.reset()} title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn">
+          <button type="button" className={styles.controlButton} onClick={() => viewRef.current?.reset()} title={t("media.review.resetView")} aria-label={t("media.review.resetView")}>
             <CompassIcon size={16} />
           </button>
         </div>

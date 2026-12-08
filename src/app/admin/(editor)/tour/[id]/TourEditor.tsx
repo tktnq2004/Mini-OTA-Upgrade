@@ -7,7 +7,7 @@ import PanoramaCanvas, { type PanoramaViewHandle } from "@/components/panorama/P
 import type { HotspotItem, PanoramaHotspot } from "@/components/panorama/types";
 import HotspotInfoModal from "@/components/panorama/HotspotInfoModal";
 import { TourKindIcon } from "@/components/panorama/TourIcons";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { FLOOR_PITCH, changesFloor, resolveNavKind } from "@/lib/tour/navKind";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import { getHotel } from "@/lib/admin/resources";
@@ -25,13 +25,14 @@ import SceneRail from "./_components/SceneRail";
 import SceneSettings from "./_components/SceneSettings";
 import { newDraft, toDrafts, toInputs, validateDrafts, type HotspotDraft } from "./_lib/draft";
 import { computeIssues, type EditorTask } from "./_lib/tasks";
-import { TOOL_LABEL, autoLabel, hasLinkTo, snapPitch, targetGroups, toolOf, type EditorTool, type PlaceTool } from "./_lib/tools";
+import { TOOL_LABEL_KEY, autoLabel, hasLinkTo, snapPitch, targetGroups, toolOf, type EditorTool, type PlaceTool } from "./_lib/tools";
 import { useDraftState } from "./_hooks/draftHistory";
 import { useEditorShortcuts, useRefreshOnFocus, useWarnBeforeUnload } from "./_hooks/editorHooks";
 import EditorToasts from "./_components/EditorToasts";
 import EmptyStage from "./_components/EmptyStage";
 import ViewControls from "./_components/ViewControls";
 import styles from "./TourEditor.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 // Đặt điểm mới bằng một nút (có thể nối sẵn tới 1 ảnh — từ "Việc còn thiếu"), hoặc dời điểm đang có.
 type Placing = { mode: "new"; tool: PlaceTool; targetSceneId?: string } | { mode: "move"; key: string };
@@ -41,10 +42,10 @@ const ZOOM_STEP = 8;
 
 const errorText = (e: unknown, fallback: string) => (e instanceof AdminApiError || e instanceof Error ? e.message : fallback);
 
-const PLACING_HINT: Record<PlaceTool, string> = {
-  WALK: "Lối đi: bấm lên SÀN theo hướng khách sẽ đi tới",
-  DOOR: "Cửa: bấm lên cửa phòng, cửa thang máy hoặc cửa ra",
-  INFO: "Thông tin: bấm lên đồ vật hoặc chỗ muốn giới thiệu",
+const PLACING_HINT_KEY: Record<PlaceTool, string> = {
+  WALK: "tour.placing.walk",
+  DOOR: "tour.placing.door",
+  INFO: "tour.placing.info",
 };
 
 // Editor tour 360° (mở ở tab riêng, toàn màn hình) — docs/TOUR_360_EDITOR.md. Ảnh 360 là dữ liệu gốc,
@@ -54,6 +55,7 @@ const PLACING_HINT: Record<PlaceTool, string> = {
 // khi chưa lưu đều được cảnh báo. Danh sách ảnh tự làm mới khi tab lấy lại focus.
 export default function TourEditor({ hotelId }: { hotelId: number }) {
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [scenes, setScenes] = useState<TourScene[]>([]);
@@ -82,7 +84,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
 
   const rooms = useMemo(() => hotel?.rooms ?? [], [hotel]);
   const roomOrder = useMemo(() => rooms.map((r) => r.id), [rooms]);
-  const issues = useMemo(() => computeIssues(scenes, rooms), [scenes, rooms]);
+  const issues = useMemo(() => computeIssues(scenes, rooms, t), [scenes, rooms, t]);
   const selectedScene = scenes.find((s) => s.id === selectedId) ?? null;
   const sceneById = useMemo(() => new Map(scenes.map((s) => [s.id, s])), [scenes]);
 
@@ -91,8 +93,8 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
     window.setTimeout(() => setNotice(""), 3800);
   };
 
-  const roomName = useCallback((roomId: number) => rooms.find((r) => r.id === roomId)?.name ?? `Phòng #${roomId}`, [rooms]);
-  const scopeLabel = (scene: TourScene) => (scene.roomId === null ? "Khu chung (sảnh, hành lang…)" : roomName(scene.roomId));
+  const roomName = useCallback((roomId: number) => rooms.find((r) => r.id === roomId)?.name ?? t("partner.room.numbered", { id: roomId }), [rooms, t]);
+  const scopeLabel = (scene: TourScene) => (scene.roomId === null ? t("tour.commonAreaLong") : roomName(scene.roomId));
 
   // Đặt ảnh đang mở + nạp lại bản nháp từ dữ liệu server của ảnh đó.
   const openScene = (list: TourScene[], sceneId: string | null) => {
@@ -119,7 +121,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
     setLoadError("");
     reloadData()
       .then((tour) => openScene(tour.scenes, tour.startSceneId ?? tour.scenes[0]?.id ?? null))
-      .catch((e) => setLoadError(errorText(e, "Không tải được dữ liệu tour")))
+      .catch((e) => setLoadError(errorText(e, "tour.loadFailed")))
       .finally(() => setLoading(false));
   };
   useEffect(load, [hotelId]); // eslint-disable-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- tải dữ liệu ban đầu từ API, một external system
@@ -134,7 +136,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
       const tour = await reloadData();
       if (selectedId && !tour.scenes.some((s) => s.id === selectedId)) {
         openScene(tour.scenes, tour.startSceneId ?? tour.scenes[0]?.id ?? null);
-        setError("Ảnh đang mở đã bị xoá ở trang quản lý — đã chuyển sang ảnh khác");
+        setError(t("tour.sceneDeleted"));
       }
     } catch {
       // Im lặng: lần lấy lại focus sau sẽ thử lại.
@@ -147,7 +149,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
   // Cảnh báo khi đóng/tải lại tab lúc còn điểm chưa lưu.
   useWarnBeforeUnload(dirty, skipUnloadRef);
 
-  const confirmDiscard = () => !dirty || window.confirm("Ảnh đang mở có thay đổi chưa lưu. Bỏ các thay đổi đó?");
+  const confirmDiscard = () => !dirty || window.confirm(t("tour.confirmDiscard"));
 
   const handleSelectScene = (sceneId: string) => {
     if (sceneId === selectedId || !confirmDiscard()) return false;
@@ -277,7 +279,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
 
   const handleSaveHotspots = async () => {
     if (!selectedScene || busy || !dirty) return;
-    const invalid = validateDrafts(draft);
+    const invalid = validateDrafts(draft, t);
     if (invalid) {
       setError(invalid);
       return;
@@ -290,7 +292,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
     });
     if (badLink) {
       setSelectedKey(badLink.key);
-      setError(`Điểm «${badLink.nameVi.trim() || "chưa đặt tên"}» trỏ tới ảnh không còn hợp lệ — hãy chọn lại nơi đến`);
+      setError(t("tour.badLink", { name: badLink.nameVi.trim() || t("tour.unnamed") }));
       return;
     }
     setBusy(true);
@@ -305,9 +307,9 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
       setSelectedKey(null);
       const { latest, made } = await createReturns({ ...selectedScene, hotspots: saved }, pending, afterSave);
       setScenes(latest);
-      flash(made > 0 ? `Đã lưu · đã tạo ${made} lối quay về` : "Đã lưu");
+      flash(made > 0 ? t("tour.savedWithReturns", { count: made }) : t("common.saved"));
     } catch (e) {
-      handleSaveError(e, "Lưu thất bại");
+      handleSaveError(e, t("common.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -320,9 +322,9 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
     try {
       await updateScene(selectedScene.id, input);
       await reloadData();
-      flash("Đã cập nhật ảnh");
+      flash(t("tour.sceneUpdated"));
     } catch (e) {
-      handleSaveError(e, "Cập nhật ảnh thất bại");
+      handleSaveError(e, t("tour.sceneUpdateFailed"));
     } finally {
       setBusy(false);
     }
@@ -331,7 +333,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
   // Đóng tab: window.close() chỉ chạy được với tab do script/link mở; nếu trình duyệt từ chối thì quay
   // về trang quản lý khách sạn.
   const handleClose = () => {
-    if (dirty && !window.confirm("Có thay đổi chưa lưu. Đóng và bỏ các thay đổi đó?")) return;
+    if (dirty && !window.confirm(t("tour.confirmClose"))) return;
     skipUnloadRef.current = true;
     window.close();
     window.setTimeout(() => {
@@ -415,12 +417,12 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
           type: d.type,
           kind,
           floorChange: kind === "LINK" && target ? changesFloor(selectedScene.nameVi, target.nameVi, d.nameVi) : false,
-          name: d.nameVi || (d.type === "NAVIGATION" ? "Chọn nơi đến…" : "Chưa đặt tên"),
+          name: d.nameVi || (d.type === "NAVIGATION" ? t("tour.picker.placeholder") : t("tour.unnamedCap")),
           position,
           previewImageUrl: target?.imageUrl,
           previewLabel: room?.name ?? target?.nameVi,
           plateSubtitle: room?.roomType?.roomTypeName,
-          previewMeta: room?.price ? `${formatVnd(room.price)} / đêm` : undefined,
+          previewMeta: room?.price ? `${formatPrice(room.price)} ${t("room.perNight")}` : undefined,
           onPress: () => setSelectedKey(d.key),
         };
         if (!preview) return { ...item, asPoint: true, selected: d.key === selectedKey };
@@ -431,7 +433,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
             kind === "DOOR" && room
               ? [room.name, room.roomType?.roomTypeName].filter(Boolean).join(" · ")
               : kind === "EXIT"
-                ? "Ra hành lang"
+                ? t("panorama.exitRoom")
                 : item.name,
           onPress: () => {
             if (d.type === "INFO") {
@@ -456,7 +458,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
   if (loading) {
     return (
       <div className={styles.root}>
-        <div className={styles.center}>Đang tải tour...</div>
+        <div className={styles.center}>{t("tour.loading")}</div>
       </div>
     );
   }
@@ -466,9 +468,9 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
       <div className={styles.root}>
         <div className={styles.center}>
           <WarningCircleIcon size={32} weight="light" />
-          <p style={{ margin: 0 }}>{loadError}</p>
+          <p style={{ margin: 0 }}>{t(loadError)}</p>
           <button type="button" className={styles.primaryButton} onClick={load}>
-            Thử lại
+            {t("loadError.retry")}
           </button>
         </div>
       </div>
@@ -478,11 +480,13 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
   const activeTool: EditorTool = placing?.mode === "new" ? placing.tool : "ROTATE";
   const pendingTarget = placing?.mode === "new" && placing.targetSceneId ? sceneById.get(placing.targetSceneId) : undefined;
   const hint = preview
-    ? "Xem như khách — bấm lối đi để sang ảnh đó · V hoặc Esc để quay lại sửa"
+    ? t("tour.previewModeHint")
     : placing?.mode === "new"
-      ? `${PLACING_HINT[placing.tool]}${pendingTarget ? ` · nối tới «${pendingTarget.nameVi}»` : ""} · Esc để thôi`
+      ? [t(PLACING_HINT_KEY[placing.tool]), pendingTarget ? t("tour.linkTo", { scene: pendingTarget.nameVi }) : null, t("tour.escToCancel")]
+          .filter(Boolean)
+          .join(" · ")
       : placing?.mode === "move"
-        ? "Bấm lên ảnh để chọn chỗ mới · Esc để thôi"
+        ? `${t("tour.moveHint")} · ${t("tour.escToCancel")}`
         : null;
 
   const cardTool = selectedDraft && selectedScene ? toolOf(selectedDraft, selectedScene, sceneById.get(selectedDraft.targetSceneId ?? "")) : null;
@@ -545,7 +549,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
                   current={selectedScene}
                   target={cardTarget}
                   targetInvalid={Boolean(selectedDraft.targetSceneId) && (!cardTarget || !isLinkAllowed(selectedScene, cardTarget))}
-                  groups={cardTool === "INFO" ? [] : targetGroups(cardTool, selectedScene, scenes, roomOrder, roomName)}
+                  groups={cardTool === "INFO" ? [] : targetGroups(cardTool, selectedScene, scenes, roomOrder, roomName, t)}
                   hasReturn={Boolean(cardTarget && hasLinkTo(cardTarget, selectedScene.id))}
                   autoNamed={kindOf(selectedDraft).kind === "DOOR" || kindOf(selectedDraft).kind === "EXIT"}
                   disabled={busy}
@@ -566,7 +570,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
                 onClose={() => setSceneCardOpen(false)}
                 points={
                   draft.length === 0 ? (
-                    <p className={styles.hint}>Chưa có điểm nào. Chọn Lối đi, Cửa hoặc Thông tin trên thanh trên cùng rồi bấm lên ảnh.</p>
+                    <p className={styles.hint}>{t("tour.noPoints")}</p>
                   ) : (
                     <div className={styles.pointList}>
                       {draft.map((d) => {
@@ -576,7 +580,7 @@ export default function TourEditor({ hotelId }: { hotelId: number }) {
                           <button key={d.key} type="button" className={d.key === selectedKey ? styles.pointRowActive : styles.pointRow} onClick={() => focusHotspot(d.key)}>
                             <TourKindIcon kind={kind} floorChange={kind === "LINK" && target ? changesFloor(selectedScene.nameVi, target.nameVi, d.nameVi) : false} size={14} />
                             <span className={styles.pointName}>
-                              {TOOL_LABEL[toolOf(d, selectedScene, target)]}: {d.nameVi || "chưa đặt tên"}
+                              {t(TOOL_LABEL_KEY[toolOf(d, selectedScene, target)])}: {d.nameVi || t("tour.unnamed")}
                             </span>
                             {missing && <WarningIcon size={13} weight="fill" className={styles.warnIcon} />}
                           </button>

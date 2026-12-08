@@ -6,6 +6,7 @@ import controls from "@/styles/controls.module.css";
 import type { TourScene, UpdateSceneInput } from "@/lib/tour/types";
 import LangTabs, { type Lang } from "./LangTabs";
 import styles from "../TourEditor.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 interface SceneSettingsProps {
   hotelId: number;
@@ -21,6 +22,7 @@ interface SceneSettingsProps {
 // nơi dùng để state nhập tên tự reset khi đổi panorama.
 export default function SceneSettings({ hotelId, scene, scopeLabel, busy, onSave }: SceneSettingsProps) {
   const [lang, setLang] = useState<Lang>("vi");
+  const { t } = useLanguage();
   const [nameVi, setNameVi] = useState(scene.nameVi);
   const [nameEn, setNameEn] = useState(scene.nameEn ?? "");
   const changed = nameVi.trim() !== scene.nameVi || nameEn.trim() !== (scene.nameEn ?? "");
@@ -30,7 +32,7 @@ export default function SceneSettings({ hotelId, scene, scopeLabel, busy, onSave
     <div className={styles.section}>
       <LangTabs value={lang} onChange={setLang} missing={{ en: !nameEn.trim() }} />
       <div className={controls.field}>
-        <label className={controls.label}>{lang === "vi" ? "Tên ảnh *" : "Tên ảnh (EN)"}</label>
+        <label className={controls.label}>{lang === "vi" ? `${t("tour.scene.name")} *` : `${t("tour.scene.name")} (EN)`}</label>
         {lang === "vi" ? (
           <input className={controls.input} value={nameVi} onChange={(e) => setNameVi(e.target.value)} />
         ) : (
@@ -44,39 +46,39 @@ export default function SceneSettings({ hotelId, scene, scopeLabel, busy, onSave
           disabled={busy || !changed || !nameVi.trim()}
           onClick={() => onSave({ nameVi: nameVi.trim(), nameEn: nameEn.trim() })}
         >
-          Lưu tên
+          {t("tour.scene.saveName")}
         </button>
       </div>
 
       <div className={`${styles.section} ${styles.divideTop}`}>
-        <p className={styles.sectionTitle}>Thuộc về</p>
+        <p className={styles.sectionTitle}>{t("tour.scene.belongsTo")}</p>
         <div className={styles.metaLine}>
           <strong style={{ color: "var(--color-text)" }}>{scopeLabel}</strong>
         </div>
         <p className={styles.hint}>
-          Do nơi upload quyết định. Muốn chuyển sang phòng khác: xoá ảnh và upload lại ở trang quản lý đúng phòng.
+          {t("tour.scene.belongsHint")}
         </p>
         <div className={styles.actionRow}>
           <a className={styles.smallButton} href={`/admin/hotels/${hotelId}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>
-            Mở trang quản lý
+            {t("tour.scene.openManage")}
             <ArrowSquareOutIcon size={13} weight="bold" />
           </a>
         </div>
       </div>
 
       <div className={`${styles.section} ${styles.divideTop}`}>
-        <p className={styles.sectionTitle}>Ảnh bắt đầu</p>
+        <p className={styles.sectionTitle}>{t("tour.scene.startPhoto")}</p>
         {scene.entry ? (
           <div className={styles.metaLine}>
-            <span className={styles.badge}>Ảnh bắt đầu</span>
-            <span>của «{scopeLabel}»</span>
+            <span className={styles.badge}>{t("tour.scene.startPhoto")}</span>
+            <span>{t("tour.scene.startOf", { scope: scopeLabel })}</span>
           </div>
         ) : (
           <>
             <p className={styles.hint}>
               {isHotelLevel
-                ? "Ảnh bắt đầu là nơi khách vào đầu tiên khi bấm “Xem 360°” ở trang khách sạn."
-                : `Ảnh bắt đầu là nơi khách vào đầu tiên khi bấm “Xem 360°” ở trang chi tiết «${scopeLabel}».`}
+                ? t("tour.scene.startHintHotel")
+                : t("tour.scene.startHintRoom", { scope: scopeLabel })}
             </p>
             <div className={styles.actionRow}>
               <button
@@ -85,7 +87,7 @@ export default function SceneSettings({ hotelId, scene, scopeLabel, busy, onSave
                 disabled={busy}
                 onClick={() => onSave({ nameVi: scene.nameVi, nameEn: scene.nameEn ?? "", entry: true })}
               >
-                Đặt làm ảnh bắt đầu
+                {t("tour.scene.setStart")}
               </button>
             </div>
           </>

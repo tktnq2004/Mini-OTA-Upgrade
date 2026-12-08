@@ -18,7 +18,7 @@ import {
 } from "@phosphor-icons/react";
 import type { Hotel, Room } from "@/lib/hotels/types";
 import type { Tour } from "@/lib/tour/types";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { roomAmenities, roomCapacity } from "@/lib/hotels/roomType";
 import { addDaysIso, nightsBetween, parseFilters, todayIso } from "@/lib/searchFilters";
 import { nightReduction, quoteRoom } from "@/lib/booking/discount";
@@ -258,8 +258,8 @@ export default function RoomDetailView({ hotel, room, thumbnail, tour, roomThumb
                     <div ref={bookingRef} className={styles.bookingCard}>
                         {headline && <DiscountTag discount={headline.discount} />}
                         <div className={styles.priceHead}>
-                            {headline && <s className={styles.priceOriginal}>{formatVnd(room.price)}</s>}
-                            <strong>{formatVnd(nightlyPrice)}</strong>
+                            {headline && <s className={styles.priceOriginal}>{formatPrice(room.price)}</s>}
+                            <strong>{formatPrice(nightlyPrice)}</strong>
                             <span>{t("room.perNight")}</span>
                         </div>
 
@@ -283,12 +283,12 @@ export default function RoomDetailView({ hotel, room, thumbnail, tour, roomThumb
                             <div className={styles.discountLines}>
                                 <div>
                                     <span>{t("discount.subtotal")}</span>
-                                    <span>{formatVnd(quote.subtotal)}</span>
+                                    <span>{formatPrice(quote.subtotal)}</span>
                                 </div>
                                 {quote.applied.map((a) => (
                                     <div key={a.discount.id} className={styles.discountLine}>
                                         <span>{t("discount.line", { name: a.discount.name, count: a.nights })}</span>
-                                        <span>-{formatVnd(a.amount)}</span>
+                                        <span>-{formatPrice(a.amount)}</span>
                                     </div>
                                 ))}
                             </div>
@@ -296,7 +296,7 @@ export default function RoomDetailView({ hotel, room, thumbnail, tour, roomThumb
                         <div className={styles.priceBreakdown}>
                             <span>{t("wishlist.summaryTotal")}</span>
                             {nights > 0 ? (
-                                <strong>{formatVnd(total)}</strong>
+                                <strong>{formatPrice(total)}</strong>
                             ) : (
                                 <span className={styles.totalPrompt}>{t("checkout.pickDatesForTotal")}</span>
                             )}
@@ -343,7 +343,7 @@ export default function RoomDetailView({ hotel, room, thumbnail, tour, roomThumb
             {!bookingInView && (
                 <div className={styles.mobileBar} data-bottom-bar>
                     <div className={styles.mobileBarPrice}>
-                        <strong>{formatVnd(nights > 0 ? total : nightlyPrice)}</strong>
+                        <strong>{formatPrice(nights > 0 ? total : nightlyPrice)}</strong>
                         <span>{nights > 0 ? t("hotel.nightsSuffix", { count: nights }) : t("room.perNight")}</span>
                     </div>
                     <button

@@ -33,7 +33,8 @@ export function AdminAccessProvider({ children }: { children: ReactNode }) {
             })
             .catch((e) => {
                 if (cancelled) return;
-                setError(e instanceof AdminApiError ? e.message : "Không tải được thông tin quyền của bạn");
+                // Key dictionary — hiển thị bằng t(error).
+                setError(e instanceof AdminApiError ? e.message : "admin.error.loadAccess");
                 // ready giữ nguyên false — xem ghi chú ở AdminAccessValue.ready.
             });
 

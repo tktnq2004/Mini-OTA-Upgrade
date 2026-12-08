@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCompactVnd, formatVnd, parseServerDateTime } from "./format";
+import { formatCompactPrice, formatPrice, formatVnd, parseServerDateTime } from "./format";
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -24,12 +24,23 @@ describe("parseServerDateTime", () => {
     });
 });
 
-describe("formatVnd / formatCompactVnd", () => {
+describe("formatVnd", () => {
     it("định dạng đầy đủ", () => {
         expect(formatVnd(1_650_000)).toBe("1.650.000 ₫");
     });
-    it("rút gọn cho marker bản đồ", () => {
-        expect(formatCompactVnd(30_000)).toBe("30k vnđ");
-        expect(formatCompactVnd(1_500_000)).toBe("1,5Tr vnđ");
+});
+
+describe("formatPrice / formatCompactPrice (giá USD, không quy đổi)", () => {
+    it("số tròn không lẻ, số có xu đủ 2 số lẻ", () => {
+        expect(formatPrice(83)).toBe("$83");
+        expect(formatPrice(1234)).toBe("$1,234");
+        expect(formatPrice(49.99)).toBe("$49.99");
+        expect(formatPrice(12.5)).toBe("$12.50");
+    });
+    it("rút gọn không biến giá dưới $1.000 thành 0", () => {
+        expect(formatCompactPrice(7.31)).toBe("$7");
+        expect(formatCompactPrice(83)).toBe("$83");
+        expect(formatCompactPrice(999)).toBe("$999");
+        expect(formatCompactPrice(1250)).toBe("$1.3k");
     });
 });

@@ -1,20 +1,29 @@
 
+// Định dạng VND — chỉ còn dùng cho số tiền chuyển khoản SePay.
 export function formatVnd(amount: number): string {
     return `${amount.toLocaleString("vi-VN")} ₫`;
 }
 
-// Rút gọn giá cho marker bản đồ — 30.000 -> "30k vnđ", 1.500.000 -> "1,5Tr vnđ"
-// (từ 1 triệu trở lên đổi sang đơn vị Tr, làm tròn 1 chữ số thập phân, để
-// không hiện số quá dài trong marker chật chỗ). Chỉ dùng ở chỗ cần cực ngắn
-// gọn; formatVnd() vẫn dùng đầy đủ ở mọi nơi khác (card phòng, trang chi
-// tiết...).
-export function formatCompactVnd(amount: number): string {
-    if (amount >= 1_000_000) {
-        const millions = Math.round(amount / 100_000) / 10;
-        return `${millions.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}Tr vnđ`;
+// Giá trong DB là USD — chỉ định dạng, không quy đổi. Số tròn hiện không lẻ
+// ($120), số có xu hiện đủ 2 số lẻ ($49.99, $12.50).
+export function formatPrice(amount: number): string {
+    const fractionDigits = Number.isInteger(amount) ? 0 : 2;
+    return amount.toLocaleString("en-US", {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: fractionDigits,
+        maximumFractionDigits: fractionDigits,
+    });
+}
+
+// Bản rút gọn cho marker bản đồ / thẻ nhỏ: $7, $83, $1.2k. Dưới $1.000 hiện
+// nguyên số đô (làm tròn) — không chia cho 1000 như cách rút gọn VND cũ (đã
+// làm mọi giá dưới 1.000 thành "0k").
+export function formatCompactPrice(amount: number): string {
+    if (amount >= 1000) {
+        return `$${(Math.round(amount / 100) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 })}k`;
     }
-    const thousands = Math.round(amount / 1000);
-    return `${thousands.toLocaleString("vi-VN")}k vnđ`;
+    return `$${Math.round(amount).toLocaleString("en-US")}`;
 }
 
 // yyyy-mm-dd (hoặc nguyên 1 chuỗi ISO datetime có giờ, kiểu bookingDate trả về

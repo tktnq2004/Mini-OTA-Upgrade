@@ -5,7 +5,7 @@ import BackofficeLoginForm from "@/components/backoffice/BackofficeLoginForm";
 import styles from "./login.module.css";
 
 export const metadata: Metadata = {
-    title: "Đăng nhập Partner",
+    title: "Partner Sign-in",
 };
 
 export default function PartnerLoginPage() {
@@ -17,12 +17,12 @@ export default function PartnerLoginPage() {
                     <span className={styles.badge}>Partner</span>
                 </div>
                 <div>
-                    <h1 className={styles.title}>Đăng nhập quản lý khách sạn</h1>
-                    <p className={styles.subtitle}>Dành cho chủ khách sạn và nhân viên. Tài khoản do Trạm OTA cấp.</p>
+                    <h1 className={styles.title}>Hotel management sign-in</h1>
+                    <p className={styles.subtitle}>For hotel owners and staff. Accounts are issued by OTA Station.</p>
                 </div>
-                <BackofficeLoginForm emailPlaceholder="ban@khachsan.vn" />
+                <BackofficeLoginForm emailPlaceholder="you@hotel.com" />
                 <p className={styles.switchPortal}>
-                    Quản trị viên hệ thống? <Link href="/admin/login">Đăng nhập trang Admin</Link>
+                    System administrator? <Link href="/admin/login">Sign in to Admin</Link>
                 </p>
             </div>
         </div>

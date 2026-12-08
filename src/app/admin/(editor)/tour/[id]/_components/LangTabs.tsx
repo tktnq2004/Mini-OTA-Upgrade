@@ -1,6 +1,7 @@
 "use client";
 
 import styles from "../TourEditor.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 export type Lang = "vi" | "en";
 
@@ -15,8 +16,9 @@ interface LangTabsProps {
 // gọn hơn hiện 2 ô song song cho mỗi trường, mà vẫn thấy ngay ngôn ngữ nào
 // còn thiếu (chấm vàng).
 export default function LangTabs({ value, onChange, missing }: LangTabsProps) {
+  const { t } = useLanguage();
   return (
-    <div className={styles.langTabs} role="tablist" aria-label="Ngôn ngữ nội dung">
+    <div className={styles.langTabs} role="tablist" aria-label={t("tour.contentLanguage")}>
       {(["vi", "en"] as const).map((lang) => (
         <button
           key={lang}
@@ -25,7 +27,7 @@ export default function LangTabs({ value, onChange, missing }: LangTabsProps) {
           aria-selected={value === lang}
           className={`${value === lang ? styles.langTabActive : styles.langTab} ${missing?.[lang] ? styles.langMissing : ""}`}
           onClick={() => onChange(lang)}
-          title={missing?.[lang] ? `Chưa có nội dung ${lang === "vi" ? "tiếng Việt" : "tiếng Anh"}` : undefined}
+          title={missing?.[lang] ? t(lang === "vi" ? "tour.missingVi" : "tour.missingEn") : undefined}
         >
           {lang.toUpperCase()}
         </button>

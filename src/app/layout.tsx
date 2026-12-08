@@ -64,7 +64,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${inter.variable} ${nunito.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${nunito.variable}`} suppressHydrationWarning>
       <head>
         {/* Set data-theme trước khi React hydrate để tránh nháy sáng rồi mới chuyển tối */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

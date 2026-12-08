@@ -2,10 +2,11 @@
 
 import type { FormEvent } from "react";
 import controls from "@/styles/controls.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import styles from "@/components/admin/adminPage.module.css";
 import type { DiscountInput, DiscountUnit, Hotel, Room } from "@/lib/admin/types";
 import { nightReduction } from "@/lib/booking/discount";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { NAME_MAX } from "./discountRules";
 import page from "./discounts.module.css";
 
@@ -44,6 +45,7 @@ export default function DiscountForm({
     onSubmit,
     onCancel,
 }: DiscountFormProps) {
+    const { t } = useLanguage();
     const set = (patch: Partial<DiscountInput>) => onChange({ ...form, ...patch });
 
     const toggleRoom = (roomId: number) =>
@@ -59,64 +61,64 @@ export default function DiscountForm({
 
     return (
         <form className={styles.card} onSubmit={onSubmit} style={{ marginBottom: 16 }}>
-            <h2 className={styles.cardTitle}>{editingId ? `Sửa khuyến mãi #${editingId}` : "Tạo khuyến mãi"}</h2>
+            <h2 className={styles.cardTitle}>{editingId ? t("discounts.form.editTitle", { id: editingId }) : t("discounts.form.createTitle")}</h2>
             <div className={styles.formGrid}>
                 {canPickHotel && (
                     <div className={`${controls.field} ${styles.formGridFull}`}>
-                        <label className={controls.label}>Khách sạn</label>
+                        <label className={controls.label}>{t("discounts.col.hotel")}</label>
                         <select
                             className={controls.select}
                             value={form.hotelId ?? ""}
                             disabled={editingId !== null}
                             onChange={(e) => onHotelChange(e.target.value ? Number(e.target.value) : null)}
                         >
-                            <option value="">— Chọn khách sạn —</option>
+                            <option value="">{t("discounts.form.pickHotel")}</option>
                             {hotels.map((h) => (
                                 <option key={h.id} value={h.id}>
                                     {h.name}
                                 </option>
                             ))}
                         </select>
-                        {editingId !== null && <p className={page.hint}>Không đổi được khách sạn của khuyến mãi đã tạo.</p>}
+                        {editingId !== null && <p className={page.hint}>{t("discounts.form.hotelLocked")}</p>}
                     </div>
                 )}
 
                 <div className={`${controls.field} ${styles.formGridFull}`}>
-                    <label className={controls.label}>Tên tag (khách nhìn thấy)</label>
+                    <label className={controls.label}>{t("discounts.form.nameLabel")}</label>
                     <input
                         className={controls.input}
                         maxLength={NAME_MAX}
-                        placeholder="VD: Ưu đãi mùa thu"
+                        placeholder={t("discounts.form.namePlaceholder")}
                         value={form.name}
                         onChange={(e) => set({ name: e.target.value })}
                     />
                 </div>
 
                 <div className={controls.field}>
-                    <label className={controls.label}>Giá trị giảm</label>
+                    <label className={controls.label}>{t("discounts.form.valueLabel")}</label>
                     <input
                         className={controls.input}
                         type="number"
                         min={0}
-                        step={form.discountUnit === "PERCENT" ? "any" : 1000}
+                        step={form.discountUnit === "PERCENT" ? "any" : 1}
                         value={form.discountValue || ""}
                         onChange={(e) => set({ discountValue: Number(e.target.value) })}
                     />
                 </div>
                 <div className={controls.field}>
-                    <label className={controls.label}>Đơn vị</label>
+                    <label className={controls.label}>{t("discounts.form.unitLabel")}</label>
                     <select
                         className={controls.select}
                         value={form.discountUnit}
                         onChange={(e) => set({ discountUnit: e.target.value as DiscountUnit })}
                     >
-                        <option value="PERCENT">Phần trăm (%) mỗi đêm</option>
-                        <option value="FIXED_AMOUNT">Số tiền (VNĐ) mỗi đêm</option>
+                        <option value="PERCENT">{t("discounts.form.unitPercent")}</option>
+                        <option value="FIXED_AMOUNT">{t("discounts.form.unitAmount")}</option>
                     </select>
                 </div>
 
                 <div className={controls.field}>
-                    <label className={controls.label}>Từ đêm</label>
+                    <label className={controls.label}>{t("discounts.form.fromNight")}</label>
                     <input
                         className={controls.input}
                         type="date"
@@ -125,7 +127,7 @@ export default function DiscountForm({
                     />
                 </div>
                 <div className={controls.field}>
-                    <label className={controls.label}>Đến đêm (bao gồm)</label>
+                    <label className={controls.label}>{t("discounts.form.toNight")}</label>
                     <input
                         className={controls.input}
                         type="date"
@@ -133,28 +135,28 @@ export default function DiscountForm({
                         value={form.endDate}
                         onChange={(e) => set({ endDate: e.target.value })}
                     />
-                    <p className={page.hint}>Đêm cuối cùng được giảm. Khách ở qua khoảng này chỉ được giảm các đêm nằm bên trong.</p>
+                    <p className={page.hint}>{t("discounts.form.toNightHint")}</p>
                 </div>
 
                 <div className={`${controls.field} ${styles.formGridFull}`}>
-                    <label className={controls.label}>Phòng áp dụng</label>
+                    <label className={controls.label}>{t("discounts.col.rooms")}</label>
                     <div className={page.scopeOptions}>
                         <label className={styles.checkRow}>
                             <input type="radio" checked={scopeAll} onChange={() => onScopeAllChange(true)} />
-                            Tất cả phòng của khách sạn (gồm cả phòng thêm sau)
+                            {t("discounts.form.scopeAll")}
                         </label>
                         <label className={styles.checkRow}>
                             <input type="radio" checked={!scopeAll} onChange={() => onScopeAllChange(false)} />
-                            Chọn từng phòng
+                            {t("discounts.form.scopePick")}
                         </label>
                     </div>
                     {!scopeAll &&
                         (!form.hotelId ? (
-                            <p className={styles.pickerEmpty}>Chọn khách sạn trước.</p>
+                            <p className={styles.pickerEmpty}>{t("discounts.form.pickHotelFirst")}</p>
                         ) : !rooms ? (
-                            <p className={styles.pickerEmpty}>Đang tải phòng...</p>
+                            <p className={styles.pickerEmpty}>{t("discounts.form.loadingRooms")}</p>
                         ) : rooms.length === 0 ? (
-                            <p className={styles.pickerEmpty}>Khách sạn này chưa có phòng nào.</p>
+                            <p className={styles.pickerEmpty}>{t("discounts.form.noRooms")}</p>
                         ) : (
                             <div className={styles.pickerGrid}>
                                 {rooms.map((r) => {
@@ -165,8 +167,8 @@ export default function DiscountForm({
                                             <input type="checkbox" checked={checked} onChange={() => toggleRoom(r.id)} />
                                             {r.name}
                                             <span className={page.roomChipPrice}>
-                                                {reduction > 0 && <s>{formatVnd(r.price)}</s>}
-                                                {formatVnd(r.price - reduction)}
+                                                {reduction > 0 && <s>{formatPrice(r.price)}</s>}
+                                                {formatPrice(r.price - reduction)}
                                             </span>
                                         </label>
                                     );
@@ -177,17 +179,18 @@ export default function DiscountForm({
 
                 <label className={`${styles.checkRow} ${styles.formGridFull}`}>
                     <input type="checkbox" checked={form.active} onChange={(e) => set({ active: e.target.checked })} />
-                    Kích hoạt (bỏ chọn để tạm tắt — khách không thấy tag, không được giảm)
+                    {t("discounts.form.active")}
                 </label>
             </div>
 
             {previewRoom && form.discountValue > 0 && (
                 <div className={page.preview}>
-                    Ví dụ: <strong>{previewRoom.name}</strong> {formatVnd(previewRoom.price)} →{" "}
-                    <strong>{formatVnd(previewRoom.price - reductionFor(previewRoom.price))}</strong> mỗi đêm được giảm
+                    {t("discounts.form.previewPrefix")} <strong>{previewRoom.name}</strong> {formatPrice(previewRoom.price)} →{" "}
+                    <strong>{formatPrice(previewRoom.price - reductionFor(previewRoom.price))}</strong>{" "}
+                    {t("discounts.form.previewSuffix")}
                     {form.discountUnit === "FIXED_AMOUNT" &&
                         form.discountValue >= previewRoom.price &&
-                        " (số tiền giảm ≥ giá phòng: đêm đó miễn phí)"}
+                        ` ${t("discounts.form.previewFree")}`}
                     .
                 </div>
             )}
@@ -195,10 +198,10 @@ export default function DiscountForm({
             {error && <p className={controls.error}>{error}</p>}
             <div className={styles.formActions}>
                 <button type="submit" className={controls.button} disabled={saving}>
-                    {saving ? "Đang lưu..." : editingId ? "Cập nhật" : "Tạo"}
+                    {saving ? t("common.saving") : editingId ? t("common.update") : t("common.create")}
                 </button>
                 <button type="button" className={controls.buttonGhost} onClick={onCancel}>
-                    Huỷ
+                    {t("common.cancel")}
                 </button>
             </div>
         </form>

@@ -49,7 +49,7 @@
     color: var(--color-text-muted);
 }
 
-/* Ô giá kèm đơn vị "₫ / đêm" ở bên phải. */
+/* Ô giá kèm đơn vị "$ / đêm" ở bên phải. */
 .priceField {
     display: flex;
     align-items: stretch;

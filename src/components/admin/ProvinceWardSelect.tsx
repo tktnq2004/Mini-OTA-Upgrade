@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import controls from "@/styles/controls.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { provinces, getWardById, getWardsByProvince } from "@/data/locations.data";
 
 interface ProvinceWardSelectProps {
@@ -14,6 +15,7 @@ interface ProvinceWardSelectProps {
 }
 
 export default function ProvinceWardSelect({ wardId, onChange, onProvinceChange }: ProvinceWardSelectProps) {
+    const { t } = useLanguage();
     const [provinceId, setProvinceId] = useState<string | null>(() => getWardById(wardId)?.provinceId ?? null);
     const wardOptions = getWardsByProvince(provinceId);
 
@@ -27,9 +29,9 @@ export default function ProvinceWardSelect({ wardId, onChange, onProvinceChange 
     return (
         <>
             <div className={controls.field}>
-                <label className={controls.label}>Tỉnh / Thành phố</label>
+                <label className={controls.label}>{t("admin.location.province")}</label>
                 <select className={controls.select} value={provinceId ?? ""} onChange={(e) => handleProvinceChange(e.target.value)}>
-                    <option value="">— chọn tỉnh —</option>
+                    <option value="">{t("admin.location.pickProvince")}</option>
                     {provinces.map((p) => (
                         <option key={p.id} value={p.id}>
                             {p.name}
@@ -38,14 +40,14 @@ export default function ProvinceWardSelect({ wardId, onChange, onProvinceChange 
                 </select>
             </div>
             <div className={controls.field}>
-                <label className={controls.label}>Phường / Xã</label>
+                <label className={controls.label}>{t("admin.location.ward")}</label>
                 <select
                     className={controls.select}
                     value={wardId || ""}
                     onChange={(e) => onChange(e.target.value)}
                     disabled={!provinceId}
                 >
-                    <option value="">{provinceId ? "— chọn phường/xã —" : "Chọn tỉnh trước"}</option>
+                    <option value="">{provinceId ? t("admin.location.pickWard") : t("admin.location.pickProvinceFirst")}</option>
                     {wardOptions.map((w) => (
                         <option key={w.id} value={w.id}>
                             {w.name}

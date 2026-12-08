@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type UIEvent } from "react";
 import { CaretDownIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import controls from "@/styles/controls.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import { listHotels } from "@/lib/admin/resources";
 import type { Hotel } from "@/lib/admin/types";
@@ -24,6 +25,7 @@ interface HotelPickerProps {
 // Ô chọn khách sạn có tìm kiếm: bấm vào mới mở ô tìm + danh sách. Có hàng trăm hotel nên
 // tìm phía server và cuộn tới đâu tải tới đó, thay vì tải hết về một <select>.
 export default function HotelPicker({ id, value, onChange, emptyLabel }: HotelPickerProps) {
+    const { t } = useLanguage();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [hotels, setHotels] = useState<Hotel[]>([]);
@@ -54,7 +56,8 @@ export default function HotelPicker({ id, value, onChange, emptyLabel }: HotelPi
             setPage(nextPage);
         } catch (e) {
             if (requestId !== requestRef.current) return;
-            setError(e instanceof AdminApiError ? e.message : "Không tải được danh sách khách sạn");
+            // Key dictionary — hiển thị bằng t(error) bên dưới.
+            setError(e instanceof AdminApiError ? e.message : "admin.hotelPicker.loadError");
         } finally {
             if (requestId === requestRef.current) setLoading(false);
         }
@@ -162,8 +165,8 @@ export default function HotelPicker({ id, value, onChange, emptyLabel }: HotelPi
                             type="text"
                             role="combobox"
                             className={styles.searchInput}
-                            placeholder="Tìm theo tên khách sạn"
-                            aria-label="Tìm khách sạn"
+                            placeholder={t("admin.hotelPicker.searchPlaceholder")}
+                            aria-label={t("admin.hotelPicker.searchAria")}
                             aria-expanded
                             aria-controls={listId}
                             aria-activedescendant={optionId(activeIndex)}
@@ -209,12 +212,16 @@ export default function HotelPicker({ id, value, onChange, emptyLabel }: HotelPi
                     </ul>
 
                     <p className={error ? styles.statusError : styles.status} role={error ? "alert" : undefined}>
-                        {error ||
-                            (loading
-                                ? "Đang tải..."
-                                : total === 0
-                                  ? "Không tìm thấy khách sạn nào"
-                                  : `Đang hiện ${hotels.length} / ${total} khách sạn${hasMore ? " — cuộn để xem thêm" : ""}`)}
+                        {error
+                            ? t(error)
+                            : loading
+                              ? t("common.loading")
+                              : total === 0
+                                ? t("admin.hotelPicker.empty")
+                                : t(hasMore ? "admin.hotelPicker.showingMore" : "admin.hotelPicker.showing", {
+                                      shown: hotels.length,
+                                      total,
+                                  })}
                     </p>
                 </div>
             )}

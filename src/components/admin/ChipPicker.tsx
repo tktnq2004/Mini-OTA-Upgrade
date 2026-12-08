@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import styles from "./adminPage.module.css";
 
 interface ChipPickerItem {
@@ -20,8 +21,9 @@ interface ChipPickerProps {
 // Dùng chung cho cả chọn nhiều (bên gọi tự cộng/trừ id trong onToggle) lẫn
 // chọn 1 (bên gọi luôn thay thế bằng đúng 1 id).
 export default function ChipPicker({ items, selectedIds, onToggle, emptyMessage }: ChipPickerProps) {
+    const { t } = useLanguage();
     if (items.length === 0) {
-        return <p className={styles.pickerEmpty}>{emptyMessage ?? "Không có mục nào"}</p>;
+        return <p className={styles.pickerEmpty}>{emptyMessage ?? t("admin.chip.empty")}</p>;
     }
 
     const selected = new Set(selectedIds);

@@ -22,28 +22,29 @@ describe("statusOf", () => {
 describe("validate", () => {
     it("hợp lệ -> null", () => expect(validate(ok, opts)).toBeNull());
     it("admin hệ thống phải chọn khách sạn", () => {
-        expect(validate({ ...ok, hotelId: null }, opts)).toMatch(/khách sạn/);
+        expect(validate({ ...ok, hotelId: null }, opts)).toBe("discounts.error.hotelRequired");
         expect(validate({ ...ok, hotelId: null }, { ...opts, needHotel: false })).toBeNull();
     });
     it("tên tag bắt buộc, tối đa 50 ký tự", () => {
-        expect(validate({ ...ok, name: "   " }, opts)).toMatch(/tên tag/i);
-        expect(validate({ ...ok, name: "x".repeat(51) }, opts)).toMatch(/50/);
+        expect(validate({ ...ok, name: "   " }, opts)).toBe("discounts.error.nameRequired");
+        expect(validate({ ...ok, name: "x".repeat(51) }, opts)).toBe("discounts.error.nameTooLong");
+        expect(validate({ ...ok, name: "x".repeat(50) }, opts)).toBeNull();
     });
     it("giá trị giảm: % trong (0, 100), số tiền là số nguyên dương", () => {
-        expect(validate({ ...ok, discountValue: 0 }, opts)).toMatch(/lớn hơn 0/);
-        expect(validate({ ...ok, discountValue: 100 }, opts)).toMatch(/nhỏ hơn 100/);
-        expect(validate({ ...ok, discountUnit: "FIXED_AMOUNT", discountValue: 1000.5 }, opts)).toMatch(/số nguyên/);
+        expect(validate({ ...ok, discountValue: 0 }, opts)).toBe("discounts.error.valuePositive");
+        expect(validate({ ...ok, discountValue: 100 }, opts)).toBe("discounts.error.percentMax");
+        expect(validate({ ...ok, discountUnit: "FIXED_AMOUNT", discountValue: 1000.5 }, opts)).toBe("discounts.error.amountInteger");
         expect(validate({ ...ok, discountUnit: "FIXED_AMOUNT", discountValue: 150_000 }, opts)).toBeNull();
     });
     it("ngày: đủ 2 đầu, không ngược, tạo mới không kết thúc ở quá khứ (sửa thì được)", () => {
-        expect(validate({ ...ok, endDate: "" }, opts)).toMatch(/đủ đêm/);
-        expect(validate({ ...ok, startDate: "2026-12-01" }, opts)).toMatch(/trước hoặc trùng/);
+        expect(validate({ ...ok, endDate: "" }, opts)).toBe("discounts.error.datesRequired");
+        expect(validate({ ...ok, startDate: "2026-12-01" }, opts)).toBe("discounts.error.datesOrder");
         const past = { ...ok, startDate: "2026-10-01", endDate: "2026-10-10" };
-        expect(validate(past, opts)).toMatch(/quá khứ/);
+        expect(validate(past, opts)).toBe("discounts.error.endInPast");
         expect(validate(past, { ...opts, isEditing: true })).toBeNull();
     });
     it("chọn từng phòng thì phải có ít nhất 1 phòng", () => {
-        expect(validate(ok, { ...opts, scopeAll: false })).toMatch(/ít nhất 1 phòng/);
+        expect(validate(ok, { ...opts, scopeAll: false })).toBe("discounts.error.roomsRequired");
         expect(validate({ ...ok, roomIds: [12] }, { ...opts, scopeAll: false })).toBeNull();
     });
 });

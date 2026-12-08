@@ -29,7 +29,7 @@ export interface Hotel extends HotelBase {
   // Giá phòng trung bình (VNĐ) — BE tự tính lại (AVG price mọi room của
   // hotel này) mỗi khi 1 room được thêm/sửa giá/xoá, không cho sửa tay.
   // null nếu hotel chưa có room nào (vd. nhóm "test hotel" seed) — không
-  // hiện badge giá cho trường hợp này, xem formatCompactVnd/Map marker.
+  // hiện badge giá cho trường hợp này, xem formatCompactPrice/Map marker.
   averagePrice: number | null;
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import controls from "@/styles/controls.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import { createRoomType, deleteRoomType, updateRoomType } from "@/lib/admin/resources";
 import type { Amenity, Room, RoomType, RoomTypeInput, View } from "@/lib/admin/types";
@@ -41,10 +42,10 @@ const toggle = (ids: number[], id: number) =>
     (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]).sort((a, b) => a - b);
 const sameValues = (a: RoomTypeInput, b: RoomTypeInput) => JSON.stringify(a) === JSON.stringify(b);
 
-const POLICIES: { key: "cancellationPolicy" | "allowPets" | "allowSmoking"; label: string; hint: string }[] = [
-    { key: "cancellationPolicy", label: "Huỷ miễn phí", hint: "Khách huỷ đặt phòng không mất phí" },
-    { key: "allowPets", label: "Cho mang thú cưng", hint: "Hiện nhãn trên trang phòng" },
-    { key: "allowSmoking", label: "Cho hút thuốc", hint: "Hiện nhãn trên trang phòng" },
+const POLICIES: { key: "cancellationPolicy" | "allowPets" | "allowSmoking"; labelKey: string; hintKey: string }[] = [
+    { key: "cancellationPolicy", labelKey: "partner.policy.freeCancel", hintKey: "partner.roomType.freeCancelHint" },
+    { key: "allowPets", labelKey: "partner.roomType.allowPets", hintKey: "partner.roomType.labelHint" },
+    { key: "allowSmoking", labelKey: "partner.policy.smokingAllowed", hintKey: "partner.roomType.labelHint" },
 ];
 
 // Trang thêm/sửa 1 loại phòng (/partner/room-types/new và /{id}). Mọi phòng thuộc loại này
@@ -60,6 +61,7 @@ export default function RoomTypeForm({
     canDelete,
 }: RoomTypeFormProps) {
     const router = useRouter();
+    const { t } = useLanguage();
     const { reload: reloadHotel } = usePartnerHotel();
     const [initial, setInitial] = useState<RoomTypeInput>(() => toValues(roomType));
     const [values, setValues] = useState<RoomTypeInput>(initial);
@@ -79,8 +81,8 @@ export default function RoomTypeForm({
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         const input = { ...values, roomTypeName: values.roomTypeName.trim() };
-        if (!input.roomTypeName) return setError("Nhập tên loại phòng");
-        if (!(input.capacity >= 1)) return setError("Số khách tối đa ít nhất là 1");
+        if (!input.roomTypeName) return setError(t("partner.roomType.errorName"));
+        if (!(input.capacity >= 1)) return setError(t("partner.roomType.errorCapacity"));
         setError("");
         setSaving(true);
         try {
@@ -96,7 +98,7 @@ export default function RoomTypeForm({
                 router.replace(`/partner/room-types/${created.id}`);
             }
         } catch (err) {
-            setError(err instanceof AdminApiError ? err.message : "Lưu loại phòng thất bại");
+            setError(err instanceof AdminApiError ? err.message : t("partner.roomType.saveFailed"));
         } finally {
             setSaving(false);
         }
@@ -104,41 +106,41 @@ export default function RoomTypeForm({
 
     const handleDelete = async () => {
         if (!roomType) return;
-        // Backend cũng chặn (409) — báo sớm bằng tiếng Việt cho rõ.
+        // Backend cũng chặn (409) — báo sớm cho rõ.
         if (rooms.length > 0) {
-            setError(`Còn ${rooms.length} phòng thuộc loại này — chuyển các phòng sang loại khác hoặc xoá chúng trước.`);
+            setError(t("partner.roomType.inUse", { count: rooms.length }));
             return;
         }
-        if (!confirm(`Xoá loại phòng "${roomType.roomTypeName}"?`)) return;
+        if (!confirm(t("partner.roomType.confirmDelete", { name: roomType.roomTypeName }))) return;
         try {
             await deleteRoomType(roomType.id);
             setInitial(values);
             await onSaved();
             router.push("/partner/room-types");
         } catch (err) {
-            setError(err instanceof AdminApiError ? err.message : "Xoá loại phòng thất bại");
+            setError(err instanceof AdminApiError ? err.message : t("partner.roomType.deleteFailed"));
         }
     };
 
     return (
         <form onSubmit={handleSubmit}>
             <Link href="/partner/room-types" className={form.back}>
-                ← Danh sách loại phòng
+                {t("partner.roomType.backToList")}
             </Link>
 
             <header className={styles.header}>
                 <div>
-                    <h1 className={styles.title}>{roomType ? roomType.roomTypeName : "Thêm loại phòng"}</h1>
+                    <h1 className={styles.title}>{roomType ? roomType.roomTypeName : t("partner.roomType.addTitle")}</h1>
                     <p className={styles.subtitle}>
                         {roomType
-                            ? `Loại phòng #${roomType.id} · ${rooms.length} phòng`
-                            : "Mọi phòng thuộc loại này dùng chung sức chứa, chính sách, tiện nghi và hướng nhìn."}
+                            ? t("partner.roomType.numbered", { id: roomType.id, count: rooms.length })
+                            : t("partner.roomTypes.subtitle")}
                     </p>
                 </div>
                 {roomType && canDelete && (
                     <div className={form.headerActions}>
                         <button type="button" className={styles.dangerButton} onClick={handleDelete}>
-                            Xoá loại phòng
+                            {t("partner.roomType.delete")}
                         </button>
                     </div>
                 )}
@@ -147,16 +149,16 @@ export default function RoomTypeForm({
             <div className={form.columns}>
                 <fieldset className={`${styles.fieldset} ${form.main}`} disabled={!canEdit}>
                     <section className={styles.card}>
-                        <h2 className={styles.cardTitle}>Thông tin cơ bản</h2>
+                        <h2 className={styles.cardTitle}>{t("partner.hotel.basicInfo")}</h2>
                         <div className={styles.formGrid}>
                             <div className={controls.field}>
                                 <label className={controls.label} htmlFor="type-name">
-                                    Tên loại phòng
+                                    {t("partner.roomType.name")}
                                 </label>
                                 <input
                                     id="type-name"
                                     className={controls.input}
-                                    placeholder="vd. Deluxe hướng biển"
+                                    placeholder={t("partner.roomType.namePlaceholder")}
                                     maxLength={100}
                                     value={values.roomTypeName}
                                     onChange={(e) => set({ roomTypeName: e.target.value })}
@@ -164,12 +166,12 @@ export default function RoomTypeForm({
                             </div>
                             <div className={controls.field}>
                                 <label className={controls.label} htmlFor="type-capacity">
-                                    Số khách tối đa / phòng
+                                    {t("partner.roomType.maxGuests")}
                                 </label>
                                 <div className={form.stepper}>
                                     <button
                                         type="button"
-                                        aria-label="Giảm số khách"
+                                        aria-label={t("partner.roomType.decreaseGuests")}
                                         onClick={() => set({ capacity: Math.max(1, values.capacity - 1) })}
                                         disabled={values.capacity <= 1}
                                     >
@@ -185,7 +187,7 @@ export default function RoomTypeForm({
                                     />
                                     <button
                                         type="button"
-                                        aria-label="Tăng số khách"
+                                        aria-label={t("partner.roomType.increaseGuests")}
                                         onClick={() => set({ capacity: Math.min(MAX_CAPACITY, values.capacity + 1) })}
                                         disabled={values.capacity >= MAX_CAPACITY}
                                     >
@@ -197,13 +199,13 @@ export default function RoomTypeForm({
                     </section>
 
                     <CheckTiles
-                        title="Tiện nghi"
+                        title={t("partner.col.amenities")}
                         items={amenities}
                         selected={values.amenityIds}
                         onToggle={(id) => set({ amenityIds: toggle(values.amenityIds, id) })}
                     />
                     <CheckTiles
-                        title="Hướng nhìn"
+                        title={t("partner.room.views")}
                         items={views}
                         selected={values.viewIds}
                         onToggle={(id) => set({ viewIds: toggle(values.viewIds, id) })}
@@ -213,14 +215,14 @@ export default function RoomTypeForm({
                 <div className={form.side}>
                     <section className={styles.card}>
                         <h2 className={styles.cardTitle} id="type-policies">
-                            Chính sách
+                            {t("partner.room.policies")}
                         </h2>
                         <fieldset className={styles.fieldset} disabled={!canEdit} aria-labelledby="type-policies">
                             {POLICIES.map((p) => (
                                 <label key={p.key} className={form.switchRow}>
                                     <span>
-                                        <span className={form.switchLabel}>{p.label}</span>
-                                        <span className={form.hint}>{p.hint}</span>
+                                        <span className={form.switchLabel}>{t(p.labelKey)}</span>
+                                        <span className={form.hint}>{t(p.hintKey)}</span>
                                     </span>
                                     <input
                                         type="checkbox"
@@ -236,9 +238,9 @@ export default function RoomTypeForm({
 
                     {roomType && (
                         <section className={styles.card}>
-                            <h2 className={styles.cardTitle}>Phòng thuộc loại này</h2>
+                            <h2 className={styles.cardTitle}>{t("partner.roomType.roomsOfType")}</h2>
                             {rooms.length === 0 ? (
-                                <p className={styles.muted}>Chưa có phòng nào.</p>
+                                <p className={styles.muted}>{t("partner.rooms.empty")}</p>
                             ) : (
                                 rooms.map((r) => (
                                     <div key={r.id} className={styles.lineRow}>
@@ -261,17 +263,17 @@ export default function RoomTypeForm({
                         </span>
                     ) : (
                         <span className={dirty ? form.dirty : form.clean}>
-                            {dirty ? "● Có thay đổi chưa lưu" : roomType ? "Đã lưu mọi thay đổi" : ""}
+                            {dirty ? t("partner.form.unsaved") : roomType ? t("partner.form.allSaved") : ""}
                         </span>
                     )}
                     <div className={form.saveActions}>
                         {roomType && dirty && (
                             <button type="button" className={controls.buttonGhost} onClick={() => setValues(initial)}>
-                                Huỷ thay đổi
+                                {t("partner.form.discard")}
                             </button>
                         )}
                         <button type="submit" className={controls.button} disabled={saving || (roomType !== null && !dirty)}>
-                            {saving ? "Đang lưu..." : roomType ? "Lưu thay đổi" : "Tạo loại phòng"}
+                            {saving ? t("common.saving") : roomType ? t("partner.form.saveChanges") : t("partner.roomType.create")}
                         </button>
                     </div>
                 </div>
@@ -290,16 +292,17 @@ interface CheckTilesProps {
 
 // Lưới ô tick to, dễ bấm — dùng cho tiện nghi và hướng nhìn.
 function CheckTiles({ title, items, selected, onToggle }: CheckTilesProps) {
+    const { t } = useLanguage();
     return (
         <section className={styles.card}>
             <div className={styles.cardHead}>
                 <h2 className={styles.cardTitle}>{title}</h2>
                 <span className={form.hint}>
-                    {selected.length} / {items.length} đã chọn
+                    {t("partner.roomType.selected", { count: selected.length, total: items.length })}
                 </span>
             </div>
             {items.length === 0 ? (
-                <p className={styles.muted}>Đang tải danh sách...</p>
+                <p className={styles.muted}>{t("partner.roomType.loadingList")}</p>
             ) : (
                 <div className={form.tiles}>
                     {items.map((item) => {

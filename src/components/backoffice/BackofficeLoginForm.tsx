@@ -24,7 +24,7 @@ export default function BackofficeLoginForm({ emailPlaceholder }: BackofficeLogi
         setError("");
 
         if (!email || !password) {
-            setError("Vui lòng nhập email và mật khẩu");
+            setError("Please enter your email and password");
             return;
         }
 
@@ -37,13 +37,13 @@ export default function BackofficeLoginForm({ emailPlaceholder }: BackofficeLogi
             });
             const data = await res.json().catch(() => null);
             if (!res.ok || !data?.home) {
-                setError(data?.message || "Đăng nhập thất bại");
+                setError(data?.message || "Sign-in failed");
                 return;
             }
             router.push(data.home);
             router.refresh();
         } catch {
-            setError("Không thể kết nối tới máy chủ");
+            setError("Can't reach the server");
         } finally {
             setSubmitting(false);
         }
@@ -68,7 +68,7 @@ export default function BackofficeLoginForm({ emailPlaceholder }: BackofficeLogi
 
             <div className={controls.field}>
                 <label className={controls.label} htmlFor="password">
-                    Mật khẩu
+                    Password
                 </label>
                 <input
                     id="password"
@@ -84,7 +84,7 @@ export default function BackofficeLoginForm({ emailPlaceholder }: BackofficeLogi
             {error && <p className={controls.error}>{error}</p>}
 
             <button type="submit" className={controls.button} disabled={submitting}>
-                {submitting ? "Đang đăng nhập..." : "Đăng nhập"}
+                {submitting ? "Signing in..." : "Sign in"}
             </button>
         </form>
     );

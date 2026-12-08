@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 interface CountUpProps {
     value: number;
@@ -12,6 +13,7 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /** Số đếm tăng từ 0 khi lần đầu cuộn tới. Bật "giảm chuyển động" thì hiện ngay số cuối. */
 export default function CountUp({ value, duration = 1200 }: CountUpProps) {
+    const { language } = useLanguage();
     const ref = useRef<HTMLSpanElement>(null);
     const [shown, setShown] = useState(0);
 
@@ -43,5 +45,6 @@ export default function CountUp({ value, duration = 1200 }: CountUpProps) {
         };
     }, [value, duration]);
 
-    return <span ref={ref}>{shown.toLocaleString("vi-VN")}</span>;
+    // 1.320 (vi) / 1,320 (en) — dấu phân cách hàng nghìn theo ngôn ngữ đang chọn.
+    return <span ref={ref}>{shown.toLocaleString(language === "en" ? "en-US" : "vi-VN")}</span>;
 }

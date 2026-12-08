@@ -1,5 +1,6 @@
 import { FLOOR_PITCH, floorOf, resolveNavKind } from "@/lib/tour/navKind";
 import type { TourScene } from "@/lib/tour/types";
+import type { Translate } from "@/components/i18n/LanguageProvider";
 import { isLinkAllowed } from "./linkRules";
 
 // 3 nút gắn của editor, gọi bằng lời thường. Dữ liệu vẫn chỉ có 2 loại hotspot (NAVIGATION / INFO);
@@ -35,7 +36,7 @@ export function toolOf(draft: DraftLike, current: TourScene, target: TourScene |
   return resolveNavKind(current, target, draft.pitch) === "WALK" ? "WALK" : "DOOR";
 }
 
-export const TOOL_LABEL: Record<PlaceTool, string> = { WALK: "Lối đi", DOOR: "Cửa", INFO: "Thông tin" };
+export const TOOL_LABEL_KEY: Record<PlaceTool, string> = { WALK: "tour.tool.walk", DOOR: "tour.tool.door", INFO: "tour.tool.info" };
 
 export interface TargetGroup {
   label: string;
@@ -45,15 +46,15 @@ export interface TargetGroup {
 const FLOOR_ORDER = (f: string | null) => (f === null ? 1e6 : f === "G" ? -1 : Number(f));
 
 /** "Tầng G", "Tầng 1"… theo tên ảnh; ảnh không ghi tầng vào nhóm "Khu chung". */
-export function floorLabel(scene: TourScene): string {
+export function floorLabel(scene: TourScene, t: Translate): string {
   const f = floorOf(scene.nameVi);
-  return f ? `Tầng ${f}` : "Khu chung";
+  return f ? t("tour.floor", { floor: f }) : t("tour.commonArea");
 }
 
-function byFloor(list: TourScene[]): TargetGroup[] {
+function byFloor(list: TourScene[], t: Translate): TargetGroup[] {
   const groups = new Map<string, { order: number; scenes: TourScene[] }>();
   for (const s of list) {
-    const label = floorLabel(s);
+    const label = floorLabel(s, t);
     const g = groups.get(label) ?? { order: FLOOR_ORDER(floorOf(s.nameVi)), scenes: [] };
     g.scenes.push(s);
     groups.set(label, g);
@@ -71,10 +72,11 @@ export function targetGroups(
   current: TourScene,
   scenes: TourScene[],
   roomOrder: number[],
-  roomName: (roomId: number) => string
+  roomName: (roomId: number) => string,
+  t: Translate
 ): TargetGroup[] {
   const allowed = scenes.filter((s) => isLinkAllowed(current, s));
-  const hotel = byFloor(allowed.filter((s) => s.roomId === null));
+  const hotel = byFloor(allowed.filter((s) => s.roomId === null), t);
   const roomGroup = (roomId: number): TargetGroup | null => {
     const list = allowed.filter((s) => s.roomId === roomId).sort((a, b) => Number(b.entry) - Number(a.entry));
     return list.length > 0 ? { label: roomName(roomId), scenes: list } : null;

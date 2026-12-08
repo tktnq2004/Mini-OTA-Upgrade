@@ -7,6 +7,7 @@ import ChipPicker from "@/components/admin/ChipPicker";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import { createRole, deleteRole, derivePermissionCatalog, listRoles, replaceRolePermissions } from "@/lib/admin/resources";
 import type { Permission, Role } from "@/lib/admin/types";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 const EMPTY_FORM = { roleName: "", description: "", level: 2, permissionIds: [] as number[] };
 
@@ -18,6 +19,7 @@ interface PermissionCheckboxGridProps {
 
 function PermissionCheckboxGrid({ catalog, selectedIds, onChange }: PermissionCheckboxGridProps) {
     const selected = new Set(selectedIds);
+    const { t } = useLanguage();
     const modules = Array.from(new Set(catalog.map((p) => p.module))).sort();
 
     const toggle = (id: number) => {
@@ -62,7 +64,7 @@ function PermissionCheckboxGrid({ catalog, selectedIds, onChange }: PermissionCh
                             }}
                         >
                             <input type="checkbox" checked={allSelected} onChange={(e) => toggleModule(module, e.target.checked)} />
-                            {module} — chọn tất cả
+                            {t("admin.roles.moduleSelectAll", { module })}
                         </label>
                         <ChipPicker
                             items={permissionsInModule.map((p) => ({ id: p.id, name: p.permissionName }))}
@@ -72,13 +74,14 @@ function PermissionCheckboxGrid({ catalog, selectedIds, onChange }: PermissionCh
                     </div>
                 );
             })}
-            {catalog.length === 0 && <p className={styles.pickerEmpty}>Chưa có quyền nào để chọn.</p>}
+            {catalog.length === 0 && <p className={styles.pickerEmpty}>{t("admin.roles.noPermissions")}</p>}
         </div>
     );
 }
 
 export default function RolesPage() {
     const [roles, setRoles] = useState<Role[]>([]);
+    const { t } = useLanguage();
     const [loading, setLoading] = useState(true);
     const [listError, setListError] = useState("");
 
@@ -96,7 +99,7 @@ export default function RolesPage() {
         setLoading(true);
         listRoles()
             .then(setRoles)
-            .catch((e) => setListError(e instanceof AdminApiError ? e.message : "Không tải được danh sách role"))
+            .catch((e) => setListError(e instanceof AdminApiError ? e.message : "admin.roles.loadFailed"))
             .finally(() => setLoading(false));
     };
 
@@ -117,7 +120,7 @@ export default function RolesPage() {
         const source = roles.find((r) => r.id === sourceId);
         if (!source) return;
         setForm((prev) => ({ ...prev, permissionIds: source.permissions.map((p) => p.id) }));
-        setCopyNotice(`Đã chép ${source.permissions.length} quyền từ ${source.roleName}`);
+        setCopyNotice(t("admin.roles.copied", { count: source.permissions.length, role: source.roleName }));
     };
 
     // "Copy" từ bảng: mở form Tạo role mới, chỉ điền sẵn bộ quyền của role nguồn (tên,
@@ -126,7 +129,7 @@ export default function RolesPage() {
         setEditingRoleId(null);
         setForm({ ...EMPTY_FORM, permissionIds: role.permissions.map((p) => p.id) });
         setFormError("");
-        setCopyNotice(`Đã chép ${role.permissions.length} quyền từ ${role.roleName} — đặt tên cho role mới rồi bấm Tạo role`);
+        setCopyNotice(t("admin.roles.duplicated", { count: role.permissions.length, role: role.roleName }));
         formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
@@ -156,7 +159,7 @@ export default function RolesPage() {
                 await replaceRolePermissions(editingRoleId, form.permissionIds);
             } else {
                 if (!form.roleName.trim() || !form.level) {
-                    setFormError("Vui lòng nhập tên role và level");
+                    setFormError(t("admin.roles.errorRequired"));
                     setSaving(false);
                     return;
                 }
@@ -165,20 +168,20 @@ export default function RolesPage() {
             resetForm();
             load();
         } catch (e) {
-            setFormError(e instanceof AdminApiError ? e.message : editingRoleId ? "Cập nhật quyền thất bại" : "Tạo role thất bại");
+            setFormError(e instanceof AdminApiError ? e.message : editingRoleId ? t("admin.roles.updateFailed") : t("admin.roles.createFailed"));
         } finally {
             setSaving(false);
         }
     };
 
     const handleDelete = async (id: number) => {
-        if (!confirm(`Xoá role #${id}?`)) return;
+        if (!confirm(t("admin.roles.confirmDelete", { id }))) return;
         try {
             await deleteRole(id);
             if (editingRoleId === id) resetForm();
             load();
         } catch (e) {
-            setListError(e instanceof AdminApiError ? e.message : "Xoá thất bại");
+            setListError(e instanceof AdminApiError ? e.message : t("common.deleteFailed"));
         }
     };
 
@@ -186,28 +189,23 @@ export default function RolesPage() {
         <div>
             <div className={styles.pageHeader}>
                 <div>
-                    <h1 className={styles.pageTitle}>Phân quyền (Roles)</h1>
-                    <p className={styles.pageSubtitle}>
-                        Đây là nơi quyết định quyền THẬT của tài khoản (khác với field &quot;Vai trò&quot; ở trang Người
-                        dùng, chỉ để hiển thị). Danh sách quyền bên dưới lấy gián tiếp từ các role đang có — backend chưa
-                        có API liệt kê toàn bộ quyền (GET /permissions đang là stub luôn trả null). Không có chức năng
-                        &quot;sửa tên/level role&quot; vì endpoint đó bên backend cũng đang là stub.
-                    </p>
+                    <h1 className={styles.pageTitle}>{t("admin.roles.title")}</h1>
+                    <p className={styles.pageSubtitle}>{t("admin.roles.subtitle")}</p>
                 </div>
             </div>
 
             <div className={styles.stack}>
                 <form ref={formRef} className={styles.card} onSubmit={handleSubmit}>
-                    <h2 className={styles.cardTitle}>{editingRoleId ? `Sửa quyền — role #${editingRoleId}` : "Tạo role mới"}</h2>
+                    <h2 className={styles.cardTitle}>{editingRoleId ? t("admin.roles.editTitle", { id: editingRoleId }) : t("admin.roles.createTitle")}</h2>
                     {editingRoleId && (
                         <p style={{ fontSize: 11.5, color: "var(--color-text-faint)", marginTop: -6, marginBottom: 12 }}>
-                            Tên/level/mô tả không sửa được (endpoint <code>PATCH /roles/&#123;id&#125;</code> bên backend
-                            đang là stub) — chỉ bộ quyền bên dưới là lưu thật được.
+                            {t("admin.roles.editNotePrefix")} <code>PATCH /roles/&#123;id&#125;</code>{" "}
+                            {t("admin.roles.editNoteSuffix")}
                         </p>
                     )}
                     <div className={styles.formGrid}>
                         <div className={controls.field}>
-                            <label className={controls.label}>Tên role</label>
+                            <label className={controls.label}>{t("admin.roles.name")}</label>
                             <input
                                 className={controls.input}
                                 value={form.roleName}
@@ -217,7 +215,7 @@ export default function RolesPage() {
                             />
                         </div>
                         <div className={controls.field}>
-                            <label className={controls.label}>Level (số nhỏ hơn = cấp cao hơn)</label>
+                            <label className={controls.label}>{t("admin.roles.levelLabel")}</label>
                             <input
                                 className={controls.input}
                                 type="number"
@@ -228,12 +226,12 @@ export default function RolesPage() {
                             />
                             {!editingRoleId && (
                                 <span style={{ fontSize: 11.5, color: "var(--color-text-faint)" }}>
-                                    Tài khoản của bạn phải có level nhỏ hơn level nhập ở đây, nếu không backend sẽ từ chối.
+                                    {t("admin.roles.levelHint")}
                                 </span>
                             )}
                         </div>
                         <div className={`${controls.field} ${styles.formGridFull}`}>
-                            <label className={controls.label}>Mô tả</label>
+                            <label className={controls.label}>{t("partner.room.description")}</label>
                             <input
                                 className={controls.input}
                                 value={form.description}
@@ -244,21 +242,22 @@ export default function RolesPage() {
                         <div className={`${controls.field} ${styles.formGridFull}`}>
                             <div className={styles.copyRow}>
                                 <label className={controls.label}>
-                                    Quyền <span className={styles.copyCount}>({form.permissionIds.length} đã chọn)</span>
+                                    {t("admin.roles.permissions")}{" "}
+                                    <span className={styles.copyCount}>{t("admin.roles.selectedCount", { count: form.permissionIds.length })}</span>
                                 </label>
                                 <select
                                     className={`${controls.select} ${styles.copySelect}`}
                                     value=""
-                                    aria-label="Chép quyền từ role có sẵn"
+                                    aria-label={t("admin.roles.copyFromAria")}
                                     onChange={(e) => e.target.value && copyPermissionsFrom(Number(e.target.value))}
                                     disabled={roles.length === 0}
                                 >
-                                    <option value="">Chép quyền từ role…</option>
+                                    <option value="">{t("admin.roles.copyFrom")}</option>
                                     {roles
                                         .filter((r) => r.id !== editingRoleId)
                                         .map((r) => (
                                             <option key={r.id} value={r.id}>
-                                                {r.roleName} ({r.permissions.length} quyền)
+                                                {r.roleName} ({t("admin.roles.permissionCount", { count: r.permissions.length })})
                                             </option>
                                         ))}
                                 </select>
@@ -281,23 +280,23 @@ export default function RolesPage() {
                     {formError && <p className={controls.error}>{formError}</p>}
                     <div className={styles.formActions}>
                         <button type="submit" className={controls.button} disabled={saving}>
-                            {saving ? "Đang lưu..." : editingRoleId ? "Lưu bộ quyền" : "Tạo role"}
+                            {saving ? t("common.saving") : editingRoleId ? t("admin.roles.savePermissions") : t("admin.roles.create")}
                         </button>
                         <button
                             type="button"
                             className={controls.buttonGhost}
                             onClick={() => setForm({ ...form, permissionIds: permissionCatalog.map((p) => p.id) })}
                         >
-                            Chọn tất cả quyền
+                            {t("admin.roles.selectAll")}
                         </button>
                         {form.permissionIds.length > 0 && (
                             <button type="button" className={controls.buttonGhost} onClick={() => setForm({ ...form, permissionIds: [] })}>
-                                Bỏ chọn tất cả
+                                {t("admin.roles.clearAll")}
                             </button>
                         )}
                         {editingRoleId && (
                             <button type="button" className={controls.buttonGhost} onClick={resetForm}>
-                                Huỷ
+                                {t("common.cancel")}
                             </button>
                         )}
                     </div>
@@ -309,10 +308,10 @@ export default function RolesPage() {
                             <thead>
                                 <tr>
                                     <th>ID</th>
-                                    <th>Tên role</th>
+                                    <th>{t("admin.roles.name")}</th>
                                     <th>Level</th>
-                                    <th>Mô tả</th>
-                                    <th>Quyền</th>
+                                    <th>{t("partner.room.description")}</th>
+                                    <th>{t("admin.roles.permissions")}</th>
                                     <th></th>
                                 </tr>
                             </thead>
@@ -323,22 +322,22 @@ export default function RolesPage() {
                                         <td>{r.roleName}</td>
                                         <td>{r.level}</td>
                                         <td>{r.description}</td>
-                                        <td>{r.permissions.length} quyền</td>
+                                        <td>{t("admin.roles.permissionCount", { count: r.permissions.length })}</td>
                                         <td>
                                             <div className={styles.rowActions}>
                                                 <button type="button" className={styles.linkButton} onClick={() => startEditPermissions(r)}>
-                                                    Sửa quyền
+                                                    {t("admin.roles.editPermissions")}
                                                 </button>
                                                 <button
                                                     type="button"
                                                     className={styles.linkButton}
                                                     onClick={() => startDuplicate(r)}
-                                                    title="Tạo role mới với bộ quyền giống role này"
+                                                    title={t("admin.roles.duplicateTitle")}
                                                 >
                                                     Copy
                                                 </button>
                                                 <button type="button" className={styles.linkButtonDanger} onClick={() => handleDelete(r.id)}>
-                                                    Xoá
+                                                    {t("common.delete")}
                                                 </button>
                                             </div>
                                         </td>
@@ -346,10 +345,10 @@ export default function RolesPage() {
                                 ))}
                             </tbody>
                         </table>
-                        {!loading && roles.length === 0 && <p className={styles.emptyState}>Chưa có role nào</p>}
-                        {loading && <p className={styles.emptyState}>Đang tải...</p>}
+                        {!loading && roles.length === 0 && <p className={styles.emptyState}>{t("admin.roles.empty")}</p>}
+                        {loading && <p className={styles.emptyState}>{t("common.loading")}</p>}
                     </div>
-                    {listError && <p className={controls.error} style={{ padding: "0 14px 14px" }}>{listError}</p>}
+                    {listError && <p className={controls.error} style={{ padding: "0 14px 14px" }}>{t(listError)}</p>}
                 </div>
             </div>
         </div>

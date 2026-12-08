@@ -17,7 +17,8 @@ export function usePartnerBookings() {
             setBookings(await listHotelBookings());
             setError("");
         } catch (e) {
-            setError(e instanceof AdminApiError ? e.message : "Không tải được danh sách đặt phòng");
+            // Lưu key dictionary — trang hiển thị bằng t(error).
+            setError(e instanceof AdminApiError ? e.message : "partner.error.loadBookings");
         } finally {
             setLoading(false);
         }

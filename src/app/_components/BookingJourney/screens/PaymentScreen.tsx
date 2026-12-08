@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { BuildingsIcon, CheckCircleIcon, CreditCardIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import type { JourneyHotel } from "../journeyData";
 import styles from "../BookingJourney.module.css";
 
@@ -37,7 +37,7 @@ export default function PaymentScreen({ hotel, checkin, checkout, nights }: Paym
                     />
                     <div className={styles.summaryText}>
                         <strong>{hotel.name}</strong>
-                        <span>{hotel.room ? `${hotel.room} · ${hotel.address}` : hotel.address}</span>
+                        <span>{hotel.roomKey ? `${t(hotel.roomKey)} · ${hotel.address}` : hotel.address}</span>
                     </div>
                 </div>
                 <dl className={styles.summaryRows}>
@@ -49,7 +49,7 @@ export default function PaymentScreen({ hotel, checkin, checkout, nights }: Paym
                     ))}
                     <div className={styles.summaryTotal}>
                         <dt>{t("home.steps.pay.total", { nights })}</dt>
-                        <dd>{formatVnd(hotel.price * nights)}</dd>
+                        <dd>{formatPrice(hotel.price * nights)}</dd>
                     </div>
                 </dl>
             </div>
@@ -76,7 +76,7 @@ export default function PaymentScreen({ hotel, checkin, checkout, nights }: Paym
             <div className={styles.payButton}>
                 <span className={styles.payIdle}>
                     <LockSimpleIcon size={14} weight="bold" />
-                    {t("home.steps.pay.button", { amount: formatVnd(hotel.price * nights) })}
+                    {t("home.steps.pay.button", { amount: formatPrice(hotel.price * nights) })}
                 </span>
                 <span className={styles.payDone}>
                     <CheckCircleIcon size={16} weight="fill" />

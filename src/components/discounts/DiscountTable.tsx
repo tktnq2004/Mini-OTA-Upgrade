@@ -1,11 +1,12 @@
 "use client";
 
 import controls from "@/styles/controls.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import styles from "@/components/admin/adminPage.module.css";
 import DiscountTag from "@/components/DiscountTag/DiscountTag";
 import type { Discount } from "@/lib/admin/types";
 import { formatDateVn } from "@/lib/format";
-import { STATUS_LABEL, statusOf, type DiscountStatus } from "./discountRules";
+import { STATUS_LABEL_KEY, statusOf, type DiscountStatus } from "./discountRules";
 import page from "./discounts.module.css";
 
 const STATUS_CLASS: Record<DiscountStatus, string> = {
@@ -51,17 +52,18 @@ export default function DiscountTable({
     totalPages,
     onPageChange,
 }: DiscountTableProps) {
+    const { t, language } = useLanguage();
     return (
         <div className={styles.panel}>
             <div className={styles.tableWrap}>
                 <table className={styles.table}>
                     <thead>
                         <tr>
-                            <th>Tag</th>
-                            {showHotel && <th>Khách sạn</th>}
-                            <th>Thời gian (đêm)</th>
-                            <th>Phòng áp dụng</th>
-                            <th>Trạng thái</th>
+                            <th>{t("discounts.col.tag")}</th>
+                            {showHotel && <th>{t("discounts.col.hotel")}</th>}
+                            <th>{t("discounts.col.nights")}</th>
+                            <th>{t("discounts.col.rooms")}</th>
+                            <th>{t("discounts.col.status")}</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -75,27 +77,27 @@ export default function DiscountTable({
                                     </td>
                                     {showHotel && <td>{hotelName(d)}</td>}
                                     <td className={page.dateCell}>
-                                        {formatDateVn(d.startDate)} – {formatDateVn(d.endDate)}
+                                        {formatDateVn(d.startDate, language)} – {formatDateVn(d.endDate, language)}
                                     </td>
                                     <td className={page.roomsCell}>{roomsLabel(d)}</td>
                                     <td>
-                                        <span className={STATUS_CLASS[status]}>{STATUS_LABEL[status]}</span>
+                                        <span className={STATUS_CLASS[status]}>{t(STATUS_LABEL_KEY[status])}</span>
                                     </td>
                                     <td>
                                         <div className={styles.rowActions}>
                                             {canUpdate && (
                                                 <button type="button" className={styles.linkButton} onClick={() => onEdit(d)}>
-                                                    Sửa
+                                                    {t("common.edit")}
                                                 </button>
                                             )}
                                             {canUpdate && status !== "ended" && (
                                                 <button type="button" className={styles.linkButton} onClick={() => onToggleActive(d)}>
-                                                    {d.active ? "Tắt" : "Bật"}
+                                                    {d.active ? t("common.turnOff") : t("common.turnOn")}
                                                 </button>
                                             )}
                                             {canDelete && (
                                                 <button type="button" className={styles.linkButtonDanger} onClick={() => onDelete(d)}>
-                                                    Xoá
+                                                    {t("common.delete")}
                                                 </button>
                                             )}
                                         </div>
@@ -105,8 +107,8 @@ export default function DiscountTable({
                         })}
                     </tbody>
                 </table>
-                {!loading && discounts.length === 0 && <p className={styles.emptyState}>Chưa có khuyến mãi nào</p>}
-                {loading && <p className={styles.emptyState}>Đang tải...</p>}
+                {!loading && discounts.length === 0 && <p className={styles.emptyState}>{t("discounts.empty")}</p>}
+                {loading && <p className={styles.emptyState}>{t("common.loading")}</p>}
             </div>
             {error && (
                 <p className={controls.error} style={{ padding: "0 14px 14px" }}>
@@ -115,10 +117,10 @@ export default function DiscountTable({
             )}
             <div className={styles.pagination}>
                 <button type="button" className={controls.buttonGhost} disabled={pageNo <= 1} onClick={() => onPageChange(pageNo - 1)}>
-                    Trước
+                    {t("common.prev")}
                 </button>
                 <span>
-                    Trang {pageNo}/{totalPages}
+                    {t("common.pageOf", { page: pageNo, total: totalPages })}
                 </span>
                 <button
                     type="button"
@@ -126,7 +128,7 @@ export default function DiscountTable({
                     disabled={pageNo >= totalPages}
                     onClick={() => onPageChange(pageNo + 1)}
                 >
-                    Sau
+                    {t("common.next")}
                 </button>
             </div>
         </div>

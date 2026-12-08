@@ -7,7 +7,8 @@ import { TourKindIcon, WalkGlyph } from "@/components/panorama/TourIcons";
 import { changesFloor, resolveNavKind } from "@/lib/tour/navKind";
 import type { TourScene } from "@/lib/tour/types";
 import type { HotspotDraft } from "../_lib/draft";
-import { TOOL_LABEL, type PlaceTool, type TargetGroup } from "../_lib/tools";
+import { TOOL_LABEL_KEY, type PlaceTool, type TargetGroup } from "../_lib/tools";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import LangTabs, { type Lang } from "./LangTabs";
 import TargetPicker from "./TargetPicker";
 import styles from "../TourEditor.module.css";
@@ -44,14 +45,16 @@ const TOOL_ICON: Record<PlaceTool, React.ReactNode> = {
 export default function HotspotCard(props: HotspotCardProps) {
   const { draft, tool, current, target, targetInvalid, groups, hasReturn, autoNamed, disabled } = props;
   const [lang, setLang] = useState<Lang>("vi");
+  const { t } = useLanguage();
+  const toolLabel = t(TOOL_LABEL_KEY[tool]);
   const isNav = draft.type === "NAVIGATION";
 
   return (
-    <div className={styles.floatCard} role="dialog" aria-label={`Điểm ${TOOL_LABEL[tool]}`}>
+    <div className={styles.floatCard} role="dialog" aria-label={t("tour.card.pointAria", { tool: toolLabel })}>
       <div className={styles.floatCardHead}>
         <span className={styles.floatCardIcon}>{TOOL_ICON[tool]}</span>
-        <span className={styles.floatCardTitle}>{TOOL_LABEL[tool]}</span>
-        <button type="button" className={styles.iconButton} onClick={props.onClose} aria-label="Đóng thẻ" title="Đóng (Esc)">
+        <span className={styles.floatCardTitle}>{toolLabel}</span>
+        <button type="button" className={styles.iconButton} onClick={props.onClose} aria-label={t("tour.card.close")} title={`${t("common.close")} (Esc)`}>
           <XIcon size={15} weight="bold" />
         </button>
       </div>
@@ -59,7 +62,7 @@ export default function HotspotCard(props: HotspotCardProps) {
       <div className={styles.floatCardBody}>
         {isNav && (
           <div className={controls.field}>
-            <label className={controls.label}>{tool === "DOOR" ? "Dẫn tới" : "Đi tới"}</label>
+            <label className={controls.label}>{tool === "DOOR" ? t("tour.card.leadsTo") : t("tour.card.goesTo")}</label>
             <TargetPicker
               key={draft.key}
               value={target}
@@ -71,7 +74,7 @@ export default function HotspotCard(props: HotspotCardProps) {
           </div>
         )}
 
-        {isNav && target && !targetInvalid && <p className={styles.guestNote}>{guestSees(draft, current, target)}</p>}
+        {isNav && target && !targetInvalid && <p className={styles.guestNote}>{t(guestSeesKey(draft, current, target))}</p>}
 
         {(!isNav || !autoNamed) && (
           <>
@@ -81,7 +84,7 @@ export default function HotspotCard(props: HotspotCardProps) {
               missing={{ en: !draft.nameEn.trim() || (draft.type === "INFO" && !draft.descriptionEn.trim()) }}
             />
             <div className={controls.field}>
-              <label className={controls.label}>{isNav ? "Nhãn khách thấy" : "Tên"} {lang === "vi" ? "*" : "(EN)"}</label>
+              <label className={controls.label}>{isNav ? t("tour.card.guestLabel") : t("common.name")} {lang === "vi" ? "*" : "(EN)"}</label>
               <input
                 className={controls.input}
                 value={lang === "vi" ? draft.nameVi : draft.nameEn}
@@ -91,12 +94,12 @@ export default function HotspotCard(props: HotspotCardProps) {
             </div>
             {!isNav && (
               <div className={controls.field}>
-                <label className={controls.label}>Mô tả {lang === "en" && "(EN)"}</label>
+                <label className={controls.label}>{t("partner.room.description")} {lang === "en" && "(EN)"}</label>
                 <textarea
                   className={styles.textarea}
                   value={lang === "vi" ? draft.descriptionVi : draft.descriptionEn}
                   onChange={(e) => props.onChange(lang === "vi" ? { descriptionVi: e.target.value } : { descriptionEn: e.target.value })}
-                  placeholder={lang === "vi" ? "Giới thiệu ngắn, khách bấm vào sẽ thấy" : ""}
+                  placeholder={lang === "vi" ? t("tour.card.descPlaceholder") : ""}
                 />
               </div>
             )}
@@ -106,25 +109,25 @@ export default function HotspotCard(props: HotspotCardProps) {
         {isNav && target && !targetInvalid && (
           hasReturn ? (
             <p className={styles.returnOk}>
-              <CheckIcon size={13} weight="bold" /> Đã có lối quay về từ «{target.nameVi}»
+              <CheckIcon size={13} weight="bold" /> {t("tour.card.hasReturn", { scene: target.nameVi })}
             </p>
           ) : (
             <label className={styles.checkRow}>
               <input type="checkbox" checked={draft.withReturn ?? false} onChange={(e) => props.onChange({ withReturn: e.target.checked })} />
-              Tự tạo lối quay về khi lưu
+              {t("tour.card.autoReturn")}
             </label>
           )
         )}
 
         <div className={styles.actionRow}>
-          <button type="button" className={styles.smallButton} disabled={disabled} onClick={props.onMove} title="Bấm lên ảnh để đặt lại chỗ (hoặc kéo điểm)">
-            <CrosshairIcon size={14} weight="bold" /> Dời chỗ
+          <button type="button" className={styles.smallButton} disabled={disabled} onClick={props.onMove} title={t("tour.card.moveHint")}>
+            <CrosshairIcon size={14} weight="bold" /> {t("tour.card.move")}
           </button>
-          <button type="button" className={styles.smallButton} disabled={disabled} onClick={props.onDuplicate} title="Nhân bản (Ctrl+D)">
-            <CopyIcon size={14} weight="bold" /> Nhân bản
+          <button type="button" className={styles.smallButton} disabled={disabled} onClick={props.onDuplicate} title={`${t("tour.card.duplicate")} (Ctrl+D)`}>
+            <CopyIcon size={14} weight="bold" /> {t("tour.card.duplicate")}
           </button>
-          <button type="button" className={styles.smallButtonDanger} onClick={props.onRemove} title="Xoá (Delete)">
-            <TrashIcon size={14} weight="bold" /> Xoá
+          <button type="button" className={styles.smallButtonDanger} onClick={props.onRemove} title={`${t("common.delete")} (Delete)`}>
+            <TrashIcon size={14} weight="bold" /> {t("common.delete")}
           </button>
         </div>
       </div>
@@ -133,12 +136,10 @@ export default function HotspotCard(props: HotspotCardProps) {
 }
 
 // Một câu nói khách sẽ thấy điểm này thế nào — viewer suy ra từ chỗ đặt (docs/TOUR_360_NAVIGATION.md).
-function guestSees(draft: HotspotDraft, current: TourScene, target: TourScene): string {
+function guestSeesKey(draft: HotspotDraft, current: TourScene, target: TourScene): string {
   const kind = resolveNavKind(current, target, draft.pitch);
-  if (kind === "WALK") return "Khách thấy mũi tên trên sàn chỉ về hướng này; bấm mũi tên hoặc bấm lên sàn để đi.";
-  if (kind === "DOOR") return "Khách thấy cửa phòng kèm tên, hạng phòng; rê chuột xem ảnh và giá.";
-  if (kind === "EXIT") return "Khách thấy cửa «Ra hành lang».";
-  return changesFloor(current.nameVi, target.nameVi, draft.nameVi)
-    ? "Khách thấy biểu tượng cầu thang với nhãn bên dưới."
-    : "Khách thấy biểu tượng cửa với nhãn bên dưới.";
+  if (kind === "WALK") return "tour.guestSees.walk";
+  if (kind === "DOOR") return "tour.guestSees.door";
+  if (kind === "EXIT") return "tour.guestSees.exit";
+  return changesFloor(current.nameVi, target.nameVi, draft.nameVi) ? "tour.guestSees.stairs" : "tour.guestSees.portal";
 }

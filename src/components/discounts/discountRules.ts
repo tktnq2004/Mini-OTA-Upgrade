@@ -15,11 +15,12 @@ export const EMPTY_FORM: DiscountInput = {
 
 export type DiscountStatus = "running" | "upcoming" | "ended" | "paused";
 
-export const STATUS_LABEL: Record<DiscountStatus, string> = {
-    running: "Đang chạy",
-    upcoming: "Sắp diễn ra",
-    ended: "Đã kết thúc",
-    paused: "Tạm tắt",
+// Key dictionary — component hiển thị bằng t(STATUS_LABEL_KEY[status]).
+export const STATUS_LABEL_KEY: Record<DiscountStatus, string> = {
+    running: "discounts.status.running",
+    upcoming: "discounts.status.upcoming",
+    ended: "discounts.status.ended",
+    paused: "discounts.status.paused",
 };
 
 // today: yyyy-mm-dd. startDate/endDate là đêm đầu/đêm cuối được giảm (bao gồm).
@@ -52,17 +53,19 @@ interface ValidateOptions {
 
 // Cùng quy tắc với backend (docs/DISCOUNT_API.md mục 3.6) — chặn sớm ở FE cho
 // nhanh, backend vẫn kiểm lại và thông báo lỗi của backend được hiện nguyên văn.
+// Trả về KEY dictionary (module thuần, không gọi được hook) — bên gọi dịch bằng
+// t(key, { max: NAME_MAX }).
 export function validate(form: DiscountInput, { scopeAll, isEditing, needHotel, today }: ValidateOptions): string | null {
-    if (needHotel && !form.hotelId) return "Chọn khách sạn áp dụng";
+    if (needHotel && !form.hotelId) return "discounts.error.hotelRequired";
     const name = form.name.trim();
-    if (!name) return "Nhập tên tag khuyến mãi";
-    if (name.length > NAME_MAX) return `Tên tag tối đa ${NAME_MAX} ký tự`;
-    if (!form.discountValue || form.discountValue <= 0) return "Giá trị giảm phải lớn hơn 0";
-    if (form.discountUnit === "PERCENT" && form.discountValue >= 100) return "Phần trăm giảm phải nhỏ hơn 100";
-    if (form.discountUnit === "FIXED_AMOUNT" && !Number.isInteger(form.discountValue)) return "Số tiền giảm phải là số nguyên (VNĐ)";
-    if (!form.startDate || !form.endDate) return "Chọn đủ đêm bắt đầu và đêm kết thúc";
-    if (form.startDate > form.endDate) return "Đêm bắt đầu phải trước hoặc trùng đêm kết thúc";
-    if (!isEditing && form.endDate < today) return "Đêm kết thúc không được ở quá khứ";
-    if (!scopeAll && form.roomIds.length === 0) return "Chọn ít nhất 1 phòng, hoặc áp dụng cho tất cả phòng";
+    if (!name) return "discounts.error.nameRequired";
+    if (name.length > NAME_MAX) return "discounts.error.nameTooLong";
+    if (!form.discountValue || form.discountValue <= 0) return "discounts.error.valuePositive";
+    if (form.discountUnit === "PERCENT" && form.discountValue >= 100) return "discounts.error.percentMax";
+    if (form.discountUnit === "FIXED_AMOUNT" && !Number.isInteger(form.discountValue)) return "discounts.error.amountInteger";
+    if (!form.startDate || !form.endDate) return "discounts.error.datesRequired";
+    if (form.startDate > form.endDate) return "discounts.error.datesOrder";
+    if (!isEditing && form.endDate < today) return "discounts.error.endInPast";
+    if (!scopeAll && form.roomIds.length === 0) return "discounts.error.roomsRequired";
     return null;
 }

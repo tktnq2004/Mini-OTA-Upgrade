@@ -17,7 +17,8 @@ export function useRoomTypes(hotelId: number | undefined) {
             setRoomTypes(await listRoomTypes(hotelId));
             setError("");
         } catch (e) {
-            setError(e instanceof AdminApiError ? e.message : "Không tải được loại phòng");
+            // Lưu key dictionary — trang hiển thị bằng t(error).
+            setError(e instanceof AdminApiError ? e.message : "partner.error.loadRoomTypes");
         }
     }, [hotelId]);
 

@@ -9,6 +9,7 @@ import type { EditorTask, TourIssues } from "../_lib/tasks";
 import { floorLabel, shortSceneName } from "../_lib/tools";
 import { floorOf } from "@/lib/tour/navKind";
 import styles from "../TourEditor.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 interface SceneRailProps {
   hotelId: number;
@@ -41,13 +42,14 @@ const floorRank = (scene: TourScene) => {
 // Upload/xoá ảnh vẫn ở trang quản lý khách sạn / phòng (liên kết mở tab mới).
 export default function SceneRail({ hotelId, scenes, rooms, issues, selectedId, onSelect, onRunTask }: SceneRailProps) {
   const [tab, setTab] = useState<RailTab>("scenes");
+  const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [emptyOpen, setEmptyOpen] = useState(false);
 
   const manageHref = `/admin/hotels/${hotelId}`;
   const knownRoomIds = new Set(rooms.map((r) => r.id));
   const hotelScenes = scenes.filter((s) => s.roomId === null).sort((a, b) => floorRank(a) - floorRank(b));
-  const floors = [...new Set(hotelScenes.map(floorLabel))];
+  const floors = [...new Set(hotelScenes.map((s) => floorLabel(s, t)))];
   const roomsWithScenes = rooms.filter((r) => scenes.some((s) => s.roomId === r.id));
   const roomsWithout = rooms.filter((r) => !scenes.some((s) => s.roomId === r.id));
   const orphans = scenes.filter((s) => s.roomId !== null && !knownRoomIds.has(s.roomId));
@@ -73,8 +75,8 @@ export default function SceneRail({ hotelId, scenes, rooms, issues, selectedId, 
         <SceneThumb key={scene.imageUrl} src={scene.imageUrl} />
       </span>
       <span className={styles.sceneName}>{label}</span>
-      {scene.entry && <span className={styles.badge}>Bắt đầu</span>}
-      <span className={issues.sceneIds.has(scene.id) ? styles.statusWarn : styles.statusOk} aria-label={issues.sceneIds.has(scene.id) ? "Còn thiếu" : "Đủ"} />
+      {scene.entry && <span className={styles.badge}>{t("tour.rail.start")}</span>}
+      <span className={issues.sceneIds.has(scene.id) ? styles.statusWarn : styles.statusOk} aria-label={issues.sceneIds.has(scene.id) ? t("tour.rail.missing") : t("tour.rail.complete")} />
     </button>
   );
 
@@ -96,10 +98,10 @@ export default function SceneRail({ hotelId, scenes, rooms, issues, selectedId, 
     <>
       <div className={styles.railTabs} role="tablist">
         <button type="button" role="tab" aria-selected={tab === "scenes"} className={tab === "scenes" ? styles.railTabActive : styles.railTab} onClick={() => setTab("scenes")}>
-          Ảnh 360 <span className={styles.railTabCount}>{scenes.length}</span>
+          {t("tour.rail.photos")} <span className={styles.railTabCount}>{scenes.length}</span>
         </button>
         <button type="button" role="tab" aria-selected={tab === "tasks"} className={tab === "tasks" ? styles.railTabActive : styles.railTab} onClick={() => setTab("tasks")}>
-          Còn thiếu
+          {t("tour.rail.missing")}
           {issues.tasks.length > 0 && <span className={styles.railTabWarn}>{issues.tasks.length}</span>}
         </button>
       </div>
@@ -108,9 +110,9 @@ export default function SceneRail({ hotelId, scenes, rooms, issues, selectedId, 
         <div className={styles.scroll}>
           {hotelScenes.length === 0 && (
             <p className={styles.hint}>
-              Chưa có ảnh khu chung (sảnh, hành lang…).{" "}
+              {t("tour.rail.noCommon")}{" "}
               <a className={styles.railLink} href={manageHref} target="_blank" rel="noopener noreferrer">
-                Upload ở trang quản lý khách sạn <ArrowSquareOutIcon size={12} weight="bold" />
+                {t("tour.rail.uploadHotel")} <ArrowSquareOutIcon size={12} weight="bold" />
               </a>
             </p>
           )}
@@ -118,26 +120,26 @@ export default function SceneRail({ hotelId, scenes, rooms, issues, selectedId, 
             renderGroup(
               `floor-${floor}`,
               floor,
-              hotelScenes.filter((s) => floorLabel(s) === floor)
+              hotelScenes.filter((s) => floorLabel(s, t) === floor)
             )
           )}
 
-          {roomsWithScenes.length > 0 && <p className={styles.railSection}>Phòng</p>}
+          {roomsWithScenes.length > 0 && <p className={styles.railSection}>{t("partner.nav.rooms")}</p>}
           {roomsWithScenes.map((room) =>
             renderGroup(
               `room-${room.id}`,
               room.name,
               scenes.filter((s) => s.roomId === room.id),
-              issues.unreachableRooms.has(room.id) ? "chưa có cửa vào" : undefined
+              issues.unreachableRooms.has(room.id) ? t("tour.rail.noDoor") : undefined
             )
           )}
-          {orphans.length > 0 && renderGroup("room-orphans", "Phòng khác", orphans)}
+          {orphans.length > 0 && renderGroup("room-orphans", t("tour.rail.otherRooms"), orphans)}
 
           {roomsWithout.length > 0 && (
             <div className={styles.emptyRooms}>
               <button type="button" className={styles.collapseToggle} onClick={() => setEmptyOpen((v) => !v)} aria-expanded={emptyOpen}>
                 {emptyOpen ? <CaretDownIcon size={11} weight="bold" /> : <CaretRightIcon size={11} weight="bold" />}
-                Phòng chưa có ảnh 360 ({roomsWithout.length})
+                {t("tour.rail.roomsWithout", { count: roomsWithout.length })}
               </button>
               {emptyOpen && (
                 <div className={styles.sceneList}>
@@ -147,7 +149,7 @@ export default function SceneRail({ hotelId, scenes, rooms, issues, selectedId, 
                     </div>
                   ))}
                   <a className={styles.railLink} href={manageHref} target="_blank" rel="noopener noreferrer">
-                    Upload ở trang quản lý phòng <ArrowSquareOutIcon size={12} weight="bold" />
+                    {t("tour.rail.uploadRoom")} <ArrowSquareOutIcon size={12} weight="bold" />
                   </a>
                 </div>
               )}
@@ -159,19 +161,19 @@ export default function SceneRail({ hotelId, scenes, rooms, issues, selectedId, 
           {issues.tasks.length === 0 ? (
             <div className={styles.tasksDone}>
               <CheckCircleIcon size={28} weight="fill" />
-              <p>Tour đã đủ: mọi phòng có cửa vào, mọi lối có chiều về.</p>
+              <p>{t("tour.rail.done")}</p>
             </div>
           ) : (
             <>
               <p className={styles.hint} style={{ margin: "2px 4px 10px" }}>
-                Tính trên các điểm đã lưu. Bấm <strong>Làm</strong> để mở đúng ảnh và bật sẵn đúng nút.
+                {t("tour.rail.tasksHintPrefix")} <strong>{t("tour.rail.do")}</strong> {t("tour.rail.tasksHintSuffix")}
               </p>
               {issues.tasks.map((task) => (
                 <div key={task.id} className={styles.taskCard}>
                   <p className={styles.taskTitle}>{task.title}</p>
                   <p className={styles.taskDetail}>{task.detail}</p>
                   <button type="button" className={styles.smallButton} onClick={() => onRunTask(task)}>
-                    Làm
+                    {t("tour.rail.do")}
                   </button>
                 </div>
               ))}
@@ -182,10 +184,10 @@ export default function SceneRail({ hotelId, scenes, rooms, issues, selectedId, 
 
       <div className={styles.railLegend}>
         <span>
-          <span className={styles.statusOk} /> đủ
+          <span className={styles.statusOk} /> {t("tour.rail.completeLower")}
         </span>
         <span>
-          <span className={styles.statusWarn} /> còn thiếu
+          <span className={styles.statusWarn} /> {t("tour.rail.missingLower")}
         </span>
       </div>
     </>

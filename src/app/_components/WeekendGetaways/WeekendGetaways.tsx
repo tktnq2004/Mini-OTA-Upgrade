@@ -8,7 +8,7 @@ import Reveal from "../Reveal/Reveal";
 import Skeleton from "@/components/Skeleton/Skeleton";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { Hotel } from "@/lib/hotels/types";
-import { formatDateVn, formatVnd, formatCompactVnd } from "@/lib/format";
+import { formatDateVn, formatPrice, formatCompactPrice } from "@/lib/format";
 import { addDaysIso, filtersToSearchParams, todayIso } from "@/lib/searchFilters";
 import styles from "./WeekendGetaways.module.css";
 
@@ -164,12 +164,12 @@ export default function WeekendGetaways({
                                         {card.minPrice !== null && (
                                             <span className={styles.price}>
                                                 {t("home.weekend.from")}{" "}
-                                                <strong>{formatCompactVnd(card.minPrice)}</strong>
+                                                <strong>{formatCompactPrice(card.minPrice)}</strong>
                                                 {t("room.perNight")}
                                                 <span className={styles.total}>
                                                     {t("home.weekend.total", {
                                                         nights: NIGHTS,
-                                                        total: formatVnd(card.minPrice * NIGHTS),
+                                                        total: formatPrice(card.minPrice * NIGHTS),
                                                     })}
                                                 </span>
                                             </span>

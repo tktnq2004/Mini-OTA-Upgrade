@@ -1,5 +1,6 @@
 import { floorOf } from "@/lib/tour/navKind";
 import type { TourScene } from "@/lib/tour/types";
+import type { Translate } from "@/components/i18n/LanguageProvider";
 import { hasLinkTo, shortSceneName } from "./tools";
 
 // Sơ đồ khách sạn: mỗi tầng 1 dải; trên dải là các ảnh khu chung của tầng đó, dưới là các phòng
@@ -52,13 +53,13 @@ function floorFromRoomName(name: string): string | null {
   return Number.isFinite(num) && num >= 100 ? String(Math.floor(num / 100)) : null;
 }
 
-export function buildSiteMap(scenes: TourScene[], rooms: RoomLike[]): SiteMap {
+export function buildSiteMap(scenes: TourScene[], rooms: RoomLike[], t: Translate): SiteMap {
   const byId = new Map(scenes.map((s) => [s.id, s]));
   const floors = new Map<string, MapFloor>();
   const floorFor = (key: string) => {
     let f = floors.get(key);
     if (!f) {
-      f = { key, label: key === OTHER ? "Khu chung khác" : `Tầng ${key}`, nodes: [], rooms: [] };
+      f = { key, label: key === OTHER ? t("tour.otherCommonArea") : t("tour.floor", { floor: key }), nodes: [], rooms: [] };
       floors.set(key, f);
     }
     return f;

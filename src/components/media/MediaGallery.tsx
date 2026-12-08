@@ -6,6 +6,7 @@ import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback"
 import { useMediaUpload } from "@/hooks/useMediaUpload";
 import type { MediaKind, MediaOwnerType } from "@/lib/media/types";
 import { panoramaReviewHref } from "@/lib/media/review";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import styles from "./MediaGallery.module.css";
 
 interface MediaGalleryProps {
@@ -23,6 +24,7 @@ interface MediaGalleryProps {
 export default function MediaGallery({ ownerType, ownerId, kind }: MediaGalleryProps) {
   const { images, loading, uploading, error, reload, upload, remove } = useMediaUpload(ownerType, ownerId, kind);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const { t } = useLanguage();
 
   // Tải danh sách ảnh ban đầu từ API.
   useEffect(reload, [reload]);
@@ -40,11 +42,11 @@ export default function MediaGallery({ ownerType, ownerId, kind }: MediaGalleryP
           // lib/media/review.ts) vì mở thẳng URL gốc chỉ ra ảnh equirectangular méo hình, không
           // xoay được. Ảnh thường (kind khác, hiện chưa dùng ở component này) -> URL gốc trên
           // R2 là đủ, trình duyệt đã có sẵn trình xem ảnh.
-          const label = `${kind === "PANORAMA" ? "Panorama" : "Ảnh"} ${i + 1}`;
+          const label = t(kind === "PANORAMA" ? "media.panoramaNumbered" : "media.imageNumbered", { n: i + 1 });
           const reviewHref = kind === "PANORAMA" ? panoramaReviewHref(img.url, label) : img.url;
           return (
             <div key={img.id} className={styles.thumb}>
-              <a href={reviewHref} target="_blank" rel="noopener noreferrer" className={styles.thumbLink} title={`Xem lớn «${label}»`}>
+              <a href={reviewHref} target="_blank" rel="noopener noreferrer" className={styles.thumbLink} title={t("media.viewLarge", { label })}>
                 <ImageWithFallback
                   src={img.url}
                   alt=""
@@ -56,18 +58,18 @@ export default function MediaGallery({ ownerType, ownerId, kind }: MediaGalleryP
                   fallback={<span>?</span>}
                 />
               </a>
-              <button type="button" className={styles.removeBtn} onClick={() => remove(img.id)} aria-label="Xoá ảnh">
+              <button type="button" className={styles.removeBtn} onClick={() => remove(img.id)} aria-label={t("media.removeImage")}>
                 ×
               </button>
             </div>
           );
         })}
-        {!loading && images.length === 0 && <p className={styles.empty}>Chưa có ảnh nào</p>}
+        {!loading && images.length === 0 && <p className={styles.empty}>{t("media.noImages")}</p>}
       </div>
 
       <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={handleFiles} />
       <button type="button" className={controls.buttonGhost} onClick={() => inputRef.current?.click()} disabled={uploading}>
-        {uploading ? "Đang tải lên..." : "+ Thêm ảnh"}
+        {uploading ? t("media.uploading") : t("media.addImage")}
       </button>
       {error && <p className={controls.error}>{error}</p>}
     </div>

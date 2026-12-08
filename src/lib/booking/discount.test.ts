@@ -56,7 +56,7 @@ describe("quoteRoom", () => {
 describe("formatDiscountBadge", () => {
     it("phần trăm và số tiền", () => {
         expect(formatDiscountBadge(autumn)).toBe("-20%");
-        expect(formatDiscountBadge(fixed)).toBe("-300.000 ₫");
+        expect(formatDiscountBadge(fixed)).toBe("-$300,000");
     });
 });
 

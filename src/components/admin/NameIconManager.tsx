@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import controls from "@/styles/controls.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import styles from "./adminPage.module.css";
 import { AdminApiError } from "@/lib/admin/apiClient";
 
@@ -21,7 +22,9 @@ interface NameIconManagerProps {
     remove: (id: number) => Promise<void>;
 }
 
-export default function NameIconManager({ title, subtitle, nameLabel = "Tên", list, create, update, remove }: NameIconManagerProps) {
+export default function NameIconManager({ title, subtitle, nameLabel, list, create, update, remove }: NameIconManagerProps) {
+    const { t } = useLanguage();
+    const nameColumn = nameLabel ?? t("common.name");
     const [items, setItems] = useState<NamedIconItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -35,7 +38,7 @@ export default function NameIconManager({ title, subtitle, nameLabel = "Tên", l
         setLoading(true);
         list()
             .then(setItems)
-            .catch((e) => setError(e instanceof AdminApiError ? e.message : "Không tải được danh sách"))
+            .catch((e) => setError(e instanceof AdminApiError ? e.message : "common.loadListFailed"))
             .finally(() => setLoading(false));
     };
 
@@ -56,7 +59,7 @@ export default function NameIconManager({ title, subtitle, nameLabel = "Tên", l
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!name.trim() || !icon.trim()) {
-            setError("Vui lòng nhập đủ tên và icon");
+            setError("admin.nameIcon.errorRequired");
             return;
         }
         setError("");
@@ -70,19 +73,19 @@ export default function NameIconManager({ title, subtitle, nameLabel = "Tên", l
             resetForm();
             load();
         } catch (e) {
-            setError(e instanceof AdminApiError ? e.message : "Lưu thất bại");
+            setError(e instanceof AdminApiError ? e.message : "common.saveFailed");
         } finally {
             setSaving(false);
         }
     };
 
     const handleDelete = async (id: number) => {
-        if (!confirm("Xoá mục này?")) return;
+        if (!confirm(t("admin.nameIcon.confirmDelete"))) return;
         try {
             await remove(id);
             load();
         } catch (e) {
-            setError(e instanceof AdminApiError ? e.message : "Xoá thất bại");
+            setError(e instanceof AdminApiError ? e.message : "common.deleteFailed");
         }
     };
 
@@ -97,25 +100,26 @@ export default function NameIconManager({ title, subtitle, nameLabel = "Tên", l
 
             <div className={styles.stack}>
                 <form className={styles.card} onSubmit={handleSubmit}>
-                    <h2 className={styles.cardTitle}>{editingId ? `Sửa #${editingId}` : "Thêm mới"}</h2>
+                    <h2 className={styles.cardTitle}>{editingId ? t("common.editNumbered", { id: editingId }) : t("common.addNew")}</h2>
                     <div className={styles.formGrid}>
                         <div className={controls.field}>
-                            <label className={controls.label}>{nameLabel}</label>
+                            <label className={controls.label}>{nameColumn}</label>
                             <input className={controls.input} value={name} onChange={(e) => setName(e.target.value)} />
                         </div>
                         <div className={controls.field}>
-                            <label className={controls.label}>Icon (tên/slug icon)</label>
+                            <label className={controls.label}>{t("admin.nameIcon.iconLabel")}</label>
                             <input className={controls.input} value={icon} onChange={(e) => setIcon(e.target.value)} />
                         </div>
                     </div>
-                    {error && <p className={controls.error}>{error}</p>}
+                    {/* error là key dictionary hoặc message gốc từ backend — t() giữ nguyên message lạ. */}
+                    {error && <p className={controls.error}>{t(error)}</p>}
                     <div className={styles.formActions}>
                         <button type="submit" className={controls.button} disabled={saving}>
-                            {saving ? "Đang lưu..." : editingId ? "Cập nhật" : "Thêm"}
+                            {saving ? t("common.saving") : editingId ? t("common.update") : t("common.add")}
                         </button>
                         {editingId && (
                             <button type="button" className={controls.buttonGhost} onClick={resetForm}>
-                                Huỷ
+                                {t("common.cancel")}
                             </button>
                         )}
                     </div>
@@ -127,7 +131,7 @@ export default function NameIconManager({ title, subtitle, nameLabel = "Tên", l
                             <thead>
                                 <tr>
                                     <th>ID</th>
-                                    <th>{nameLabel}</th>
+                                    <th>{nameColumn}</th>
                                     <th>Icon</th>
                                     <th></th>
                                 </tr>
@@ -141,10 +145,10 @@ export default function NameIconManager({ title, subtitle, nameLabel = "Tên", l
                                         <td>
                                             <div className={styles.rowActions}>
                                                 <button type="button" className={styles.linkButton} onClick={() => startEdit(item)}>
-                                                    Sửa
+                                                    {t("common.edit")}
                                                 </button>
                                                 <button type="button" className={styles.linkButtonDanger} onClick={() => handleDelete(item.id)}>
-                                                    Xoá
+                                                    {t("common.delete")}
                                                 </button>
                                             </div>
                                         </td>
@@ -152,8 +156,8 @@ export default function NameIconManager({ title, subtitle, nameLabel = "Tên", l
                                 ))}
                             </tbody>
                         </table>
-                        {!loading && items.length === 0 && <p className={styles.emptyState}>Chưa có dữ liệu</p>}
-                        {loading && <p className={styles.emptyState}>Đang tải...</p>}
+                        {!loading && items.length === 0 && <p className={styles.emptyState}>{t("common.noData")}</p>}
+                        {loading && <p className={styles.emptyState}>{t("common.loading")}</p>}
                     </div>
                 </div>
             </div>

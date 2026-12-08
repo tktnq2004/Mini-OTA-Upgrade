@@ -6,6 +6,7 @@ import { XIcon } from "@phosphor-icons/react";
 import type { TourScene } from "@/lib/tour/types";
 import { buildSiteMap, type MapNode } from "../_lib/siteMap";
 import styles from "../TourEditor.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 interface SiteMapDialogProps {
   scenes: TourScene[];
@@ -28,7 +29,8 @@ interface Line {
 // nét đứt cam = một chiều (thiếu lối quay về); phòng viền cam = chưa có cửa vào. Bấm ô nào thì mở ảnh đó.
 // Ô là HTML (tự xuống dòng khi tầng nhiều ảnh); đường nối vẽ SVG theo vị trí đo được của các ô.
 export default function SiteMapDialog({ scenes, rooms, currentSceneId, onPick, onClose }: SiteMapDialogProps) {
-  const map = useMemo(() => buildSiteMap(scenes, rooms), [scenes, rooms]);
+  const { t } = useLanguage();
+  const map = useMemo(() => buildSiteMap(scenes, rooms, t), [scenes, rooms, t]);
   const boardRef = useRef<HTMLDivElement>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -80,7 +82,7 @@ export default function SiteMapDialog({ scenes, rooms, currentSceneId, onPick, o
         data-map-key={n.key}
         className={`${cls} ${room ? styles.mapRoom : ""}`}
         onClick={() => onPick(n.sceneId)}
-        title={room && !room.reachable ? `${n.label}: chưa có cửa vào` : `Mở «${n.label}»`}
+        title={room && !room.reachable ? t("tour.map.noDoor", { name: n.label }) : t("tour.map.open", { name: n.label })}
       >
         {!room && (
           <span className={styles.mapThumb}>
@@ -93,19 +95,19 @@ export default function SiteMapDialog({ scenes, rooms, currentSceneId, onPick, o
   };
 
   return (
-    <div className={styles.mapOverlay} role="dialog" aria-modal="true" aria-label="Sơ đồ khách sạn" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={styles.mapOverlay} role="dialog" aria-modal="true" aria-label={t("tour.shortcut.map")} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={styles.mapDialog}>
         <div className={styles.mapHead}>
           <div>
-            <p className={styles.mapTitle}>Sơ đồ khách sạn</p>
-            <p className={styles.hint}>Bấm vào ô nào để mở ảnh đó. Tính trên các điểm đã lưu.</p>
+            <p className={styles.mapTitle}>{t("tour.shortcut.map")}</p>
+            <p className={styles.hint}>{t("tour.map.hint")}</p>
           </div>
           <div className={styles.mapLegend}>
-            <span><i className={styles.legendSolid} /> đi được 2 chiều</span>
-            <span><i className={styles.legendDash} /> một chiều</span>
-            <span><i className={styles.legendRoomWarn} /> phòng chưa có cửa vào</span>
+            <span><i className={styles.legendSolid} /> {t("tour.map.twoWay")}</span>
+            <span><i className={styles.legendDash} /> {t("tour.map.oneWay")}</span>
+            <span><i className={styles.legendRoomWarn} /> {t("tour.map.roomNoDoor")}</span>
           </div>
-          <button type="button" className={styles.iconButton} onClick={onClose} aria-label="Đóng sơ đồ" title="Đóng (Esc)">
+          <button type="button" className={styles.iconButton} onClick={onClose} aria-label={t("tour.map.close")} title={`${t("common.close")} (Esc)`}>
             <XIcon size={17} weight="bold" />
           </button>
         </div>
@@ -124,7 +126,7 @@ export default function SiteMapDialog({ scenes, rooms, currentSceneId, onPick, o
                 />
               ))}
             </svg>
-            {map.floors.length === 0 && <p className={styles.hint}>Chưa có ảnh 360 nào.</p>}
+            {map.floors.length === 0 && <p className={styles.hint}>{t("tour.map.empty")}</p>}
             {map.floors.map((floor) => (
               <section key={floor.key} className={styles.mapFloor}>
                 <p className={styles.mapFloorLabel}>{floor.label}</p>

@@ -39,7 +39,7 @@ export default function SiteFooter({ destinations = [] }: SiteFooterProps) {
     <footer className={styles.footer}>
       <div className={styles.top}>
         <div className={styles.brandCol}>
-          <Link href="/" className={styles.logo} aria-label="Trạm OTA">
+          <Link href="/" className={styles.logo} aria-label={t("brand.name")}>
             <BrandLogo />
           </Link>
           <p className={styles.blurb}>{t("footer.brandBlurb")}</p>
@@ -84,7 +84,7 @@ export default function SiteFooter({ destinations = [] }: SiteFooterProps) {
 
       <div className={styles.bottom}>
         <span className={styles.copyright}>
-          © {new Date().getFullYear()} Trạm OTA. {t("home.footerTagline")}
+          © {new Date().getFullYear()} {t("brand.name")}. {t("home.footerTagline")}
         </span>
         <nav className={styles.legalLinks} aria-label={t("footer.legalTitle")}>
           <Link href="/terms">{t("footer.terms")}</Link>

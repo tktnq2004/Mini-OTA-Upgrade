@@ -1,5 +1,6 @@
 import { resolveNavKind } from "@/lib/tour/navKind";
 import type { TourScene } from "@/lib/tour/types";
+import type { Translate } from "@/components/i18n/LanguageProvider";
 import { hasLinkTo, type PlaceTool } from "./tools";
 
 export type TaskKind = "ROOM_NO_DOOR" | "DEAD_END" | "NO_RETURN" | "NO_EN_NAME";
@@ -49,7 +50,7 @@ function guessHallway(room: RoomLike, hotelScenes: TourScene[]): TourScene | und
 
 // Hàm thuần: những việc còn thiếu để tour đi được trọn vẹn, tính trên dữ liệu ĐÃ LƯU.
 // Thứ tự = mức quan trọng: phòng không vào được > ảnh cụt > lối một chiều > thiếu tên tiếng Anh.
-export function computeIssues(scenes: TourScene[], rooms: RoomLike[]): TourIssues {
+export function computeIssues(scenes: TourScene[], rooms: RoomLike[], t: Translate): TourIssues {
   const tasks: EditorTask[] = [];
   const sceneIds = new Set<string>();
   const unreachableRooms = new Set<number>();
@@ -70,8 +71,8 @@ export function computeIssues(scenes: TourScene[], rooms: RoomLike[]): TourIssue
     tasks.push({
       id: `door:${room.id}`,
       kind: "ROOM_NO_DOOR",
-      title: `${room.name} chưa có cửa vào`,
-      detail: `Gắn cửa ở «${hall.nameVi}»`,
+      title: t("tour.task.noDoor", { room: room.name }),
+      detail: t("tour.task.noDoorDetail", { scene: hall.nameVi }),
       sceneId: hall.id,
       tool: "DOOR",
       targetSceneId: entry.id,
@@ -85,8 +86,8 @@ export function computeIssues(scenes: TourScene[], rooms: RoomLike[]): TourIssue
     tasks.push({
       id: `dead:${scene.id}`,
       kind: "DEAD_END",
-      title: `«${scene.nameVi}» chưa có lối đi nào`,
-      detail: "Khách vào ảnh này sẽ không đi tiếp được",
+      title: t("tour.task.deadEnd", { scene: scene.nameVi }),
+      detail: t("tour.task.deadEndDetail"),
       sceneId: scene.id,
       tool: sameArea ? "WALK" : "DOOR",
     });
@@ -107,8 +108,8 @@ export function computeIssues(scenes: TourScene[], rooms: RoomLike[]): TourIssue
       tasks.push({
         id: `back:${key}`,
         kind: "NO_RETURN",
-        title: `«${target.nameVi}» chưa có lối quay về «${source.nameVi}»`,
-        detail: "Khách sang đó rồi không quay lại được",
+        title: t("tour.task.noReturn", { target: target.nameVi, source: source.nameVi }),
+        detail: t("tour.task.noReturnDetail"),
         sceneId: target.id,
         tool: resolveNavKind(source, target, h.pitch) === "WALK" ? "WALK" : "DOOR",
         targetSceneId: source.id,
@@ -121,8 +122,8 @@ export function computeIssues(scenes: TourScene[], rooms: RoomLike[]): TourIssue
     tasks.push({
       id: "en-names",
       kind: "NO_EN_NAME",
-      title: `${noEn.length} ảnh chưa có tên tiếng Anh`,
-      detail: "Khách dùng tiếng Anh sẽ thấy tên tiếng Việt",
+      title: t("tour.task.noEnName", { count: noEn.length }),
+      detail: t("tour.task.noEnNameDetail"),
       sceneId: noEn[0].id,
       openSceneCard: true,
     });

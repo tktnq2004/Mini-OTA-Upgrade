@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import PanoramaReviewView from "@/components/media/review/PanoramaReviewView";
 
 export const metadata: Metadata = {
-    title: "Xem panorama 360° — Admin",
+    title: "Panorama 360° preview — Admin",
 };
 
 export default function PanoramaReviewPage() {

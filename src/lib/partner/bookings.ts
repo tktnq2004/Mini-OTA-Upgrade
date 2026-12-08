@@ -15,13 +15,14 @@ export const bookingTotal = (b: Pick<PartnerBooking, "totalAmount">) => b.totalA
 const CANCELLED: BookingPaymentStatus[] = ["Cancelled", "REFUND_PENDING", "REFUNDED"];
 export const isCancelled = (b: Pick<PartnerBooking, "paymentStatus">) => CANCELLED.includes(b.paymentStatus);
 
-export const STATUS_LABEL: Record<BookingPaymentStatus, string> = {
-  Pending: "Chưa thanh toán",
-  PROCESSING: "Đang xác nhận",
-  Completed: "Đã thanh toán",
-  Cancelled: "Đã huỷ",
-  REFUND_PENDING: "Chờ hoàn tiền",
-  REFUNDED: "Đã hoàn tiền",
+// Key dictionary — component hiển thị bằng t(STATUS_LABEL_KEY[status]).
+export const STATUS_LABEL_KEY: Record<BookingPaymentStatus, string> = {
+  Pending: "partner.bookingStatus.Pending",
+  PROCESSING: "partner.bookingStatus.PROCESSING",
+  Completed: "partner.bookingStatus.Completed",
+  Cancelled: "partner.bookingStatus.Cancelled",
+  REFUND_PENDING: "partner.bookingStatus.REFUND_PENDING",
+  REFUNDED: "partner.bookingStatus.REFUNDED",
 };
 
 // Nhóm màu của nhãn trạng thái — map sang class CSS ở trang.

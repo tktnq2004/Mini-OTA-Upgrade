@@ -5,7 +5,7 @@ import MapArt from "../MapArt/MapArt";
 import Reveal from "../Reveal/Reveal";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { Hotel } from "@/lib/hotels/types";
-import { formatCompactVnd } from "@/lib/format";
+import { formatCompactPrice } from "@/lib/format";
 import styles from "./MapBanner.module.css";
 
 // Vị trí (% khung) cho các pin giá trang trí nửa phải banner.
@@ -42,7 +42,7 @@ export default function MapBanner({ hotels }: { hotels: Hotel[] }) {
                         }
                         aria-hidden
                     >
-                        {formatCompactVnd(prices[i])}
+                        {formatCompactPrice(prices[i])}
                     </span>
                 ))}
                 <span className={styles.me} style={{ left: "86%", top: "40%" }} aria-hidden />

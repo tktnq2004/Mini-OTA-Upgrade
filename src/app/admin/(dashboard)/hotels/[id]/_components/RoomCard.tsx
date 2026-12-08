@@ -8,8 +8,9 @@ import ThumbnailUploader from "@/components/media/ThumbnailUploader";
 import { AdminApiError, conflictLines } from "@/lib/admin/apiClient";
 import { deleteRoom, updateRoom } from "@/lib/admin/resources";
 import type { Room, RoomType } from "@/lib/admin/types";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { roomAmenities, roomCapacity } from "@/lib/hotels/roomType";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 interface RoomCardProps {
     room: Room;
@@ -31,10 +32,11 @@ export default function RoomCard({ room, roomTypes, onChanged }: RoomCardProps) 
     });
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
+    const { t } = useLanguage();
 
     const handleSave = async () => {
         if (!form.roomTypeId) {
-            setError("Chọn loại phòng");
+            setError(t("partner.room.errorType"));
             return;
         }
         setError("");
@@ -43,7 +45,7 @@ export default function RoomCard({ room, roomTypes, onChanged }: RoomCardProps) 
             await updateRoom({ roomId: room.id, ...form });
             onChanged();
         } catch (e) {
-            setError(e instanceof AdminApiError ? e.message : "Lưu thất bại");
+            setError(e instanceof AdminApiError ? e.message : t("common.saveFailed"));
         } finally {
             setSaving(false);
         }
@@ -53,29 +55,30 @@ export default function RoomCard({ room, roomTypes, onChanged }: RoomCardProps) 
     // Ở NGOÀI phòng (thường là "vào phòng" ở hành lang) trỏ tới, BE trả 409 kèm danh sách —
     // liệt kê rõ sẽ mất gì rồi hỏi lại mới xoá kèm (hotspot khác không bị ảnh hưởng).
     const handleDeleteRoom = async () => {
-        if (!confirm(`Xoá phòng "${room.name}"? Toàn bộ ảnh của phòng (ảnh đại diện và panorama 360°) cũng bị xoá vĩnh viễn.`)) return;
+        if (!confirm(t("partner.room.confirmDelete", { name: room.name }))) return;
         try {
             await deleteRoom(room.id);
             onChanged();
         } catch (e) {
             if (e instanceof AdminApiError && e.status === 409) {
                 const proceed = confirm(
-                    `Panorama của phòng "${room.name}" đang được hotspot khác liên kết tới:\n\n` +
-                        conflictLines(e)
+                    t("partner.room.confirmDeleteLinked", {
+                        name: room.name,
+                        links: conflictLines(e)
                             .map((line) => `• ${line}`)
-                            .join("\n") +
-                        "\n\nXoá phòng sẽ gỡ luôn các hotspot trên (các hotspot khác không bị ảnh hưởng). Vẫn xoá?"
+                            .join("\n"),
+                    })
                 );
                 if (!proceed) return;
                 try {
                     await deleteRoom(room.id, true);
                     onChanged();
                 } catch (e2) {
-                    setError(e2 instanceof AdminApiError ? e2.message : "Xoá thất bại");
+                    setError(e2 instanceof AdminApiError ? e2.message : t("common.deleteFailed"));
                 }
                 return;
             }
-            setError(e instanceof AdminApiError ? e.message : "Xoá thất bại");
+            setError(e instanceof AdminApiError ? e.message : t("common.deleteFailed"));
         }
     };
 
@@ -87,16 +90,18 @@ export default function RoomCard({ room, roomTypes, onChanged }: RoomCardProps) 
                         #{room.id} — {room.name}
                     </strong>
                     <div style={{ fontSize: 12.5, color: "var(--color-text-muted)" }}>
-                        {formatVnd(room.price)} / đêm ·{" "}
-                        {room.roomType ? `${room.roomType.roomTypeName} · ${roomCapacity(room)} khách` : "Chưa gán loại phòng"}
+                        {formatPrice(room.price)} {t("room.perNight")} ·{" "}
+                        {room.roomType
+                            ? `${room.roomType.roomTypeName} · ${t("admin.rooms.guestCount", { count: roomCapacity(room) })}`
+                            : t("partner.rooms.noType")}
                     </div>
                 </div>
                 <div className={styles.rowActions}>
                     <button type="button" className={styles.linkButton} onClick={() => setExpanded((v) => !v)}>
-                        {expanded ? "Thu gọn" : "Sửa"}
+                        {expanded ? t("admin.rooms.collapse") : t("common.edit")}
                     </button>
                     <button type="button" className={styles.linkButtonDanger} onClick={handleDeleteRoom}>
-                        Xoá
+                        {t("common.delete")}
                     </button>
                 </div>
             </div>
@@ -108,51 +113,53 @@ export default function RoomCard({ room, roomTypes, onChanged }: RoomCardProps) 
                     </span>
                 ))}
                 {roomAmenities(room).length === 0 && (
-                    <span style={{ fontSize: 12, color: "var(--color-text-faint)" }}>Loại phòng chưa có tiện nghi</span>
+                    <span style={{ fontSize: 12, color: "var(--color-text-faint)" }}>{t("admin.rooms.typeNoAmenities")}</span>
                 )}
             </div>
 
             {expanded && (
                 <div className={styles.stack} style={{ marginTop: 14 }}>
                     <div className={controls.field}>
-                        <label className={controls.label}>Ảnh thumbnail</label>
+                        <label className={controls.label}>{t("admin.rooms.thumbnail")}</label>
                         <ThumbnailUploader ownerType="ROOM" ownerId={room.id} />
                     </div>
                     <div className={controls.field}>
-                        <label className={controls.label}>Ảnh panorama 360°</label>
+                        <label className={controls.label}>{t("admin.rooms.panoramas")}</label>
                         <MediaGallery ownerType="ROOM" ownerId={room.id} kind="PANORAMA" />
                     </div>
                     <div className={styles.formGrid}>
                         <div className={controls.field}>
-                            <label className={controls.label}>Tên phòng</label>
+                            <label className={controls.label}>{t("partner.room.name")}</label>
                             <input className={controls.input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                         </div>
                         <div className={controls.field}>
-                            <label className={controls.label}>Giá / đêm</label>
+                            <label className={controls.label}>{t("admin.rooms.price")}</label>
                             <input
                                 className={controls.input}
                                 type="number"
+                                min={0}
+                                step="0.01"
                                 value={form.price}
                                 onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
                             />
                         </div>
                         <div className={controls.field}>
-                            <label className={controls.label}>Loại phòng</label>
+                            <label className={controls.label}>{t("admin.rooms.type")}</label>
                             <select
                                 className={controls.select}
                                 value={form.roomTypeId || ""}
                                 onChange={(e) => setForm({ ...form, roomTypeId: Number(e.target.value) })}
                             >
-                                <option value="">— Chọn loại phòng —</option>
-                                {roomTypes.map((t) => (
-                                    <option key={t.id} value={t.id}>
-                                        {t.roomTypeName} · tối đa {t.capacity} khách
+                                <option value="">{t("partner.room.pickType")}</option>
+                                {roomTypes.map((rt) => (
+                                    <option key={rt.id} value={rt.id}>
+                                        {rt.roomTypeName} · {t("room.maxGuests", { count: rt.capacity })}
                                     </option>
                                 ))}
                             </select>
                         </div>
                         <div className={controls.field}>
-                            <label className={controls.label}>URL ảnh thumbnail</label>
+                            <label className={controls.label}>{t("admin.rooms.thumbnailUrl")}</label>
                             <input
                                 className={controls.input}
                                 value={form.thumbnail}
@@ -160,7 +167,7 @@ export default function RoomCard({ room, roomTypes, onChanged }: RoomCardProps) 
                             />
                         </div>
                         <div className={`${controls.field} ${styles.formGridFull}`}>
-                            <label className={controls.label}>Mô tả</label>
+                            <label className={controls.label}>{t("partner.room.description")}</label>
                             <textarea
                                 className={controls.textarea}
                                 value={form.description}
@@ -172,7 +179,7 @@ export default function RoomCard({ room, roomTypes, onChanged }: RoomCardProps) 
                     {error && <p className={controls.error}>{error}</p>}
                     <div className={styles.formActions}>
                         <button type="button" className={controls.button} onClick={handleSave} disabled={saving}>
-                            {saving ? "Đang lưu..." : "Lưu thay đổi"}
+                            {saving ? t("common.saving") : t("common.saveChanges")}
                         </button>
                     </div>
                 </div>

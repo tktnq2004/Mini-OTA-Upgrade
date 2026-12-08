@@ -8,7 +8,7 @@ import ImageWithFallback from "@/components/ImageWithFallback/ImageWithFallback"
 import { useAccount } from "@/components/auth/AccountProvider";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { MyBooking } from "@/lib/auth/types";
-import { formatDateVn, formatVnd } from "@/lib/format";
+import { formatDateVn, formatPrice } from "@/lib/format";
 import { nightsBetween } from "@/lib/searchFilters";
 import { usePendingBookings } from "./usePendingBookings";
 import styles from "./PendingPaymentBubble.module.css";
@@ -138,7 +138,7 @@ export default function PendingPaymentBubble() {
                                                         )}
                                                         <span className={styles.roomName}>{br.room?.name}</span>
                                                         <span className={styles.roomPrice}>
-                                                            {formatVnd(br.pricePerNight)} {t("room.perNight")}
+                                                            {formatPrice(br.pricePerNight)} {t("room.perNight")}
                                                         </span>
                                                     </span>
                                                 ))}
@@ -147,7 +147,7 @@ export default function PendingPaymentBubble() {
 
                                         <span className={styles.cardFoot}>
                                             <span>{t("wishlist.summaryTotal")}</span>
-                                            <strong className={styles.total}>{formatVnd(b.payableAmount ?? b.amount)}</strong>
+                                            <strong className={styles.total}>{formatPrice(b.payableAmount ?? b.amount)}</strong>
                                         </span>
 
                                         <span className={styles.cta}>

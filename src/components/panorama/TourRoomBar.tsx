@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import styles from "./TourChrome.module.css";
 
 interface TourRoomBarProps {
@@ -28,7 +28,7 @@ export default function TourRoomBar({ hotelId, roomId, name, typeName, price, on
             <div className={styles.roomBarInfo}>
                 <span className={styles.roomBarName}>{name}</span>
                 <span className={styles.roomBarMeta}>
-                    {[typeName, price ? t("panorama.perNight", { price: formatVnd(price) }) : undefined]
+                    {[typeName, price ? t("panorama.perNight", { price: formatPrice(price) }) : undefined]
                         .filter(Boolean)
                         .join(" · ")}
                 </span>

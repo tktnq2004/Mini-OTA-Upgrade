@@ -20,7 +20,7 @@ import { AccountApiError } from "@/lib/auth/apiClient";
 import { cancelMyBooking, getMyBookings } from "@/lib/auth/resources";
 import { syncPayment } from "@/lib/booking/payment";
 import type { MyBooking } from "@/lib/auth/types";
-import { formatDateVn, formatVnd, parseServerDateTime } from "@/lib/format";
+import { formatDateVn, formatPrice, parseServerDateTime } from "@/lib/format";
 import { nightsBetween } from "@/lib/searchFilters";
 import controls from "@/styles/controls.module.css";
 import styles from "../account.module.css";
@@ -276,7 +276,7 @@ export default function BookingsView() {
                             {br.room?.name}
                           </span>
                           <span className={styles.roomPrice}>
-                            {formatVnd(br.pricePerNight)} {t("room.perNight")}
+                            {formatPrice(br.pricePerNight)} {t("room.perNight")}
                           </span>
                         </Link>
                       </li>
@@ -289,11 +289,11 @@ export default function BookingsView() {
                     {t("wishlist.summaryTotal")}
                     {b.discountAmount ? (
                       <span className={styles.bookingSaved}>
-                        {t("discount.youSave", { amount: formatVnd(b.discountAmount) })}
+                        {t("discount.youSave", { amount: formatPrice(b.discountAmount) })}
                       </span>
                     ) : null}
                   </span>
-                  <strong>{formatVnd(b.payableAmount ?? b.amount)}</strong>
+                  <strong>{formatPrice(b.payableAmount ?? b.amount)}</strong>
                 </div>
 
                 {user && (

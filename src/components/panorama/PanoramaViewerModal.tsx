@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
-import { formatVnd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import type { RoomBase } from "@/lib/api/types";
 import { useReducedMotion } from "./useReducedMotion";
 import { usePanoramaNavigation } from "./usePanoramaNavigation";
@@ -308,7 +308,7 @@ export default function PanoramaViewerModal({
                 previewImageUrl: target.imageUrl,
                 previewLabel: room?.name ?? target.name,
                 plateSubtitle: typeName,
-                previewMeta: room?.price ? t("panorama.perNight", { price: formatVnd(room.price) }) : undefined,
+                previewMeta: room?.price ? t("panorama.perNight", { price: formatPrice(room.price) }) : undefined,
             },
         ];
     });

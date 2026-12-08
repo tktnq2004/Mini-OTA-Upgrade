@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RoomType } from "@/lib/api/types";
-import { roomAmenities, roomCapacity, roomTypePolicyLabels } from "./roomType";
+import { roomAmenities, roomCapacity, roomTypePolicyKeys } from "./roomType";
 
 const deluxe: RoomType = {
     id: 41,
@@ -26,8 +26,8 @@ describe("roomCapacity / roomAmenities", () => {
     });
 });
 
-describe("roomTypePolicyLabels", () => {
+describe("roomTypePolicyKeys", () => {
     it("theo đúng thứ tự huỷ / thú cưng / hút thuốc", () => {
-        expect(roomTypePolicyLabels(deluxe)).toEqual(["Huỷ miễn phí", "Cho thú cưng", "Không hút thuốc"]);
+        expect(roomTypePolicyKeys(deluxe)).toEqual(["partner.policy.freeCancel", "partner.policy.petsAllowed", "partner.policy.noSmoking"]);
     });
 });

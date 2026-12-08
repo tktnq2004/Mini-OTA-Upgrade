@@ -1,9 +1,10 @@
 "use client";
 
 import controls from "@/styles/controls.module.css";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import DiscountTag from "@/components/DiscountTag/DiscountTag";
 import DiscountForm from "@/components/discounts/DiscountForm";
-import { STATUS_LABEL, statusOf, type DiscountStatus } from "@/components/discounts/discountRules";
+import { STATUS_LABEL_KEY, statusOf, type DiscountStatus } from "@/components/discounts/discountRules";
 import { useDiscountManager } from "@/components/discounts/useDiscountManager";
 import { formatDateVn } from "@/lib/format";
 import styles from "../../partner.module.css";
@@ -19,23 +20,22 @@ const STATUS_TONE: Record<DiscountStatus, string> = {
 // Khuyến mãi của hotel mình — cùng logic với trang admin (useDiscountManager), backend
 // tự giới hạn về hotel của owner/staff.
 export default function PartnerDiscountsPage() {
+    const { t, language } = useLanguage();
     const m = useDiscountManager();
     const { list, formState } = m;
 
-    if (m.accessError) return <p className={controls.error}>{m.accessError}</p>;
+    if (m.accessError) return <p className={controls.error}>{t(m.accessError)}</p>;
 
     return (
         <div>
             <header className={styles.header}>
                 <div>
-                    <h1 className={styles.title}>Giảm giá</h1>
-                    <p className={styles.subtitle}>
-                        Tag giảm giá hiện trên phòng của khách sạn bạn, tính theo từng đêm ở trong khoảng ngày đã chọn.
-                    </p>
+                    <h1 className={styles.title}>{t("partner.discounts.title")}</h1>
+                    <p className={styles.subtitle}>{t("partner.discounts.subtitle")}</p>
                 </div>
                 {m.permissions.canCreate && (
                     <button type="button" className={controls.button} onClick={m.openCreate} disabled={!m.ready}>
-                        + Tạo giảm giá
+                        {t("partner.discounts.create")}
                     </button>
                 )}
             </header>
@@ -44,23 +44,23 @@ export default function PartnerDiscountsPage() {
                 <input
                     type="search"
                     className={`${controls.input} ${styles.compactInput}`}
-                    placeholder="Tìm theo tên tag"
-                    aria-label="Tìm giảm giá"
+                    placeholder={t("discounts.searchPlaceholder")}
+                    aria-label={t("partner.discounts.searchAria")}
                     value={list.query}
                     onChange={(e) => list.setQuery(e.target.value)}
                 />
                 <button type="submit" className={controls.buttonGhost}>
-                    Tìm
+                    {t("common.search")}
                 </button>
             </form>
 
             {list.error && <p className={controls.error}>{list.error}</p>}
 
             <div className={styles.split}>
-                <section className={`${styles.stack} ${styles.splitMain}`} aria-label="Danh sách giảm giá">
+                <section className={`${styles.stack} ${styles.splitMain}`} aria-label={t("partner.discounts.listAria")}>
                     {list.discounts.length === 0 && (
                         <p className={`${styles.cardFlush} ${styles.empty}`}>
-                            {list.loading ? "Đang tải..." : "Chưa có chương trình giảm giá nào."}
+                            {list.loading ? t("common.loading") : t("partner.discounts.empty")}
                         </p>
                     )}
                     {list.discounts.map((d) => {
@@ -71,20 +71,20 @@ export default function PartnerDiscountsPage() {
                                 <div className={page.info}>
                                     <h2 className={page.name}>{d.name}</h2>
                                     <p className={page.meta}>
-                                        {formatDateVn(d.startDate)} – {formatDateVn(d.endDate)}
+                                        {formatDateVn(d.startDate, language)} – {formatDateVn(d.endDate, language)}
                                     </p>
-                                    <p className={page.meta}>Áp cho: {m.roomsLabel(d)}</p>
+                                    <p className={page.meta}>{t("partner.discounts.appliesTo", { rooms: m.roomsLabel(d) })}</p>
                                 </div>
-                                <span className={`${styles.badge} ${STATUS_TONE[status]}`}>{STATUS_LABEL[status]}</span>
+                                <span className={`${styles.badge} ${STATUS_TONE[status]}`}>{t(STATUS_LABEL_KEY[status])}</span>
                                 <div className={page.actions}>
                                     {m.permissions.canUpdate && (
                                         <button type="button" className={controls.buttonGhost} onClick={() => m.startEdit(d)}>
-                                            Sửa
+                                            {t("common.edit")}
                                         </button>
                                     )}
                                     {m.permissions.canUpdate && status !== "ended" && (
                                         <button type="button" className={controls.buttonGhost} onClick={() => m.toggleActive(d)}>
-                                            {d.active ? "Tắt" : "Bật"}
+                                            {d.active ? t("common.turnOff") : t("common.turnOn")}
                                         </button>
                                     )}
                                     {m.permissions.canDelete && (
@@ -92,9 +92,9 @@ export default function PartnerDiscountsPage() {
                                             type="button"
                                             className={styles.dangerButton}
                                             onClick={() => m.remove(d)}
-                                            aria-label={`Xoá ${d.name}`}
+                                            aria-label={t("common.deleteNamed", { name: d.name })}
                                         >
-                                            Xoá
+                                            {t("common.delete")}
                                         </button>
                                     )}
                                 </div>
@@ -109,10 +109,10 @@ export default function PartnerDiscountsPage() {
                                 disabled={list.pageNo <= 1}
                                 onClick={() => list.setPageNo(list.pageNo - 1)}
                             >
-                                Trước
+                                {t("common.prev")}
                             </button>
                             <span>
-                                Trang {list.pageNo}/{list.totalPages}
+                                {t("common.pageOf", { page: list.pageNo, total: list.totalPages })}
                             </span>
                             <button
                                 type="button"
@@ -120,7 +120,7 @@ export default function PartnerDiscountsPage() {
                                 disabled={list.pageNo >= list.totalPages}
                                 onClick={() => list.setPageNo(list.pageNo + 1)}
                             >
-                                Sau
+                                {t("common.next")}
                             </button>
                         </div>
                     )}

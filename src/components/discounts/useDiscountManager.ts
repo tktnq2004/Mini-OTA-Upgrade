@@ -2,11 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useAdminAccess } from "@/components/admin/AdminAccessProvider";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { AdminApiError } from "@/lib/admin/apiClient";
 import { createDiscount, deleteDiscount, getHotel, listDiscounts, listHotels, updateDiscount } from "@/lib/admin/resources";
 import type { Discount, DiscountInput, Hotel, Room } from "@/lib/admin/types";
 import { todayIso } from "@/lib/searchFilters";
-import { EMPTY_FORM, toInput, validate } from "./discountRules";
+import { EMPTY_FORM, NAME_MAX, toInput, validate } from "./discountRules";
 
 const PAGE_SIZE = 10;
 
@@ -15,6 +16,7 @@ const PAGE_SIZE = 10;
 // của mình — backend cũng tự ép về hotel người gọi). Mỗi cổng chỉ khác phần hiển thị.
 export function useDiscountManager() {
     const { ready, error: accessError, hotelId: myHotelId, isSuperAdmin, hasPermission } = useAdminAccess();
+    const { t } = useLanguage();
     const permissions = {
         canCreate: hasPermission("DISCOUNT_CREATE"),
         canUpdate: hasPermission("DISCOUNT_UPDATE"),
@@ -54,9 +56,9 @@ export function useDiscountManager() {
         d.hotelName || hotels.find((h) => h.id === d.hotelId)?.name || `#${d.hotelId}`;
 
     const roomsLabel = (d: Discount) => {
-        if (d.roomIds.length === 0) return "Tất cả phòng";
+        if (d.roomIds.length === 0) return t("discounts.allRooms");
         const rooms = roomsByHotel[d.hotelId];
-        if (!rooms) return `${d.roomIds.length} phòng`;
+        if (!rooms) return t("discounts.roomCount", { count: d.roomIds.length });
         return d.roomIds.map((id) => rooms.find((r) => r.id === id)?.name ?? `#${id}`).join(", ");
     };
 
@@ -78,7 +80,7 @@ export function useDiscountManager() {
                 setDiscounts(res.result);
                 setTotalPages(res.meta?.totalPages || 1);
             })
-            .catch((e) => setListError(e instanceof Error && e.message ? e.message : "Không tải được danh sách"))
+            .catch((e) => setListError(e instanceof Error && e.message ? e.message : t("common.loadListFailed")))
             .finally(() => setLoading(false));
     };
 
@@ -145,7 +147,7 @@ export function useDiscountManager() {
             today,
         });
         if (message) {
-            setFormError(message);
+            setFormError(t(message, { max: NAME_MAX }));
             return;
         }
         setFormError("");
@@ -160,7 +162,7 @@ export function useDiscountManager() {
             closeForm();
             load();
         } catch (err) {
-            setFormError(err instanceof AdminApiError ? err.message : "Lưu thất bại");
+            setFormError(err instanceof AdminApiError ? err.message : t("common.saveFailed"));
         } finally {
             setSaving(false);
         }
@@ -171,17 +173,17 @@ export function useDiscountManager() {
             await updateDiscount(d.id, { ...toInput(d), active: !d.active });
             load();
         } catch (err) {
-            setListError(err instanceof AdminApiError ? err.message : "Cập nhật thất bại");
+            setListError(err instanceof AdminApiError ? err.message : t("common.updateFailed"));
         }
     };
 
     const remove = async (d: Discount) => {
-        if (!confirm(`Xoá khuyến mãi "${d.name}"? Đơn đã đặt trước đó vẫn giữ nguyên giá đã giảm.`)) return;
+        if (!confirm(t("discounts.confirmDelete", { name: d.name }))) return;
         try {
             await deleteDiscount(d.id);
             load();
         } catch (err) {
-            setListError(err instanceof AdminApiError ? err.message : "Xoá thất bại");
+            setListError(err instanceof AdminApiError ? err.message : t("common.deleteFailed"));
         }
     };
 
