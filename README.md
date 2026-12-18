@@ -1,10 +1,58 @@
-# Trạm OTA — Frontend
+# Trạm OTA
 
-Frontend đặt phòng khách sạn (Next.js App Router, React 19, TypeScript). Backend là
-dự án Spring Boot **Mini-OTA** — frontend không gọi thẳng backend từ trình duyệt mà đi
-qua các route proxy trong `src/app/api/` (xem mục [Gọi API](#gọi-api)).
+> Hotel booking platform for Vietnam: walk through a hotel in a Street View-style 360° tour, search on a map,
+> then book and pay by bank QR or card. Built by a team of two. This repo is the Next.js frontend; the Spring Boot
+> API lives in [Mini-OTA](https://github.com/kyss18/Mini-OTA). Portfolio project, seeded data, still in development.
+
+Trang đặt phòng khách sạn ở Việt Nam. Khách tìm theo địa điểm hoặc trên bản đồ, đi dạo trong khách sạn bằng tour
+360°, rồi đặt và thanh toán mà không cần đăng ký tài khoản. Chủ khách sạn và admin có cổng quản lý riêng.
+
+Đây là đồ án portfolio của nhóm 2 người, dữ liệu khách sạn là dữ liệu mẫu. Repo này là frontend; backend là
+[Mini-OTA](https://github.com/kyss18/Mini-OTA) (Spring Boot, MySQL, Redis).
+
+## Tính năng
+
+**Khách đặt phòng**
+
+- **Tour 360° kiểu Street View** (Three.js): bấm lên sàn để đi tới, bấm vào cửa để vào phòng. Khi đi, shader trượt
+  ảnh panorama này sang ảnh kế tiếp theo camera và giữ nguyên hướng nhìn. Xem giá và đặt phòng ngay trong tour.
+- **Tìm khách sạn** theo địa điểm hoặc trên bản đồ (MapLibre + MapTiler).
+- **Đặt phòng không cần tài khoản:** xác thực bằng mã OTP gửi qua email. Cũng đăng nhập được bằng mật khẩu hoặc Google.
+- **Thanh toán** thẻ qua Stripe hoặc chuyển khoản QR qua SePay, có đếm ngược thời gian giữ phòng.
+- Lịch sử đặt phòng, danh sách yêu thích, tiếng Việt / tiếng Anh, giao diện sáng / tối, dùng được trên điện thoại.
+
+**Quản lý**
+
+- **`/partner`** cho chủ và nhân viên khách sạn: hồ sơ khách sạn, loại phòng, phòng, ảnh, giảm giá, đơn đặt phòng.
+  Menu và nút hiện theo quyền của từng tài khoản.
+- **`/admin`** cho admin hệ thống: khách sạn, người dùng, vai trò và quyền, tiện nghi, hướng nhìn, giảm giá.
+- **Editor tour 360°:** gắn lối đi, cửa và điểm thông tin lên ảnh; có hoàn tác, sơ đồ khách sạn, danh sách việc còn
+  thiếu và chế độ xem như khách. Ảnh upload thẳng từ trình duyệt lên Cloudflare R2.
+
+## Công nghệ
+
+| Phần | Dùng |
+|---|---|
+| Giao diện | Next.js 16 (App Router), React 19, TypeScript, CSS Modules, Tailwind CSS 4 |
+| 3D và bản đồ | Three.js, MapLibre GL |
+| Thanh toán | Stripe, SePay |
+| Kiểm thử, chất lượng | Vitest, ESLint |
+| Chạy và đóng gói | Docker, Docker Compose |
+| Backend (repo riêng) | Spring Boot 4, Spring Security (JWT), MySQL, Redis, Cloudflare R2 |
+
+```
+Trình duyệt ──> Next.js (trang + proxy /api/*) ──> Spring Boot API ──> MySQL, Redis
+     └────────── upload ảnh bằng presigned URL ──────────> Cloudflare R2
+```
 
 ## Chạy dự án
+
+Cần Node.js 20 trở lên và backend Mini-OTA đang chạy ở cổng 8080.
+
+> **Nhánh backend:** frontend này khớp với API của nhánh `tour-360-backend` trong Mini-OTA. Nhánh `main` của backend
+> đã chuyển sang mô hình bán theo loại phòng, frontend chưa nối theo (xem [Trạng thái](#trạng-thái)).
+
+Tạo file `.env` theo bảng [biến môi trường](#biến-môi-trường-env), rồi:
 
 ```bash
 npm install
@@ -19,6 +67,17 @@ npm run dev        # http://localhost:3000
 | `npm test` | Unit test (Vitest) — chạy 1 lần |
 | `npm run test:watch` | Unit test, chạy lại khi sửa file |
 
+### Chạy cả hệ thống bằng Docker
+
+`docker-compose.yml` dựng web, API, MySQL và Redis. Cần đặt repo `Mini-OTA` cạnh thư mục này, có file `.env` riêng
+của nó (mẫu: `.env.example` ở nhánh `main` của Mini-OTA).
+
+```bash
+docker compose up -d --build              # http://localhost:3000
+docker compose --profile tools up -d      # thêm Adminer ở http://localhost:8081
+docker compose down                       # dừng, giữ dữ liệu
+```
+
 ### Biến môi trường (`.env`)
 
 | Biến | Bắt buộc | Ý nghĩa |
@@ -29,6 +88,7 @@ npm run dev        # http://localhost:3000
 | `NEXT_PUBLIC_MAPTILER_KEY` | ✓ | Khoá MapTiler cho bản đồ |
 | `NEXT_PUBLIC_SITE_URL` | | URL public của site (canonical, sitemap). Mặc định `http://localhost:3000` |
 | `NEXT_PUBLIC_ALLOW_DOUBLE_SUBMIT` | | `true` = cho bấm gửi liên tiếp, CHỈ để test idempotency backend (đặt ở `.env.local`, không commit) |
+| `MYSQL_ROOT_PASSWORD`, `MYSQL_USER`, `MYSQL_PASSWORD` | Docker | Tài khoản MySQL trong container, chỉ Docker Compose dùng |
 
 ## Tổ chức thư mục
 
@@ -48,12 +108,13 @@ src/
 │  │  └─ payment/           Route con /checkout/payment (cùng quy ước)
 │  ├─ admin/(dashboard)/    Route group: các trang admin dùng chung layout có sidebar
 │  ├─ admin/(editor)/       Route group: trang toàn màn hình (editor tour, xem panorama)
+│  ├─ partner/              Cổng quản lý của chủ / nhân viên khách sạn
 │  └─ api/                  Route handler — proxy tới backend (public / account / admin)
 ├─ components/              Component dùng ở TỪ 2 TRANG TRỞ LÊN (header, date picker...)
 ├─ hooks/                   Hook dùng chung
 ├─ lib/                     Logic không phải component, chia theo nghiệp vụ
 │  ├─ api/                  Nói chuyện với backend: kiểu dùng chung, bóc envelope, client công khai
-│  ├─ admin/ auth/ booking/ hotels/ media/ tour/   API + type của từng mảng
+│  ├─ admin/ auth/ booking/ hotels/ media/ partner/ tour/   API + type của từng mảng
 │  └─ format.ts, searchFilters.ts...                tiện ích dùng chung
 ├─ data/                    Dữ liệu tĩnh (danh mục tỉnh/xã, nội dung pháp lý)
 └─ styles/                  CSS dùng chung (controls.module.css...)
@@ -90,7 +151,7 @@ httpOnly để JavaScript phía client không đọc được). Mọi lời gọ
 |---|---|---|
 | `/api/public/*` | Trang công khai (khách sạn, đặt phòng, thanh toán) | `lib/api/public.ts` |
 | `/api/account/*` | Khách đã đăng nhập (cookie `mota_acc_*`) | `lib/auth/apiClient.ts` |
-| `/api/admin/*` | Trang quản trị (cookie `mota_admin_*`) | `lib/admin/apiClient.ts` |
+| `/api/admin/*` | Cổng `/admin` và `/partner` (cookie `mota_admin_*`) | `lib/admin/apiClient.ts` |
 
 Backend bọc mọi response JSON trong envelope `{ statuscode, error, message, data }`. Các
 client tự bóc `data` ra và ném lỗi có `message` đọc được (`lib/api/envelope.ts`), nên
@@ -99,3 +160,30 @@ với envelope tương tự (`lib/api/backendProxy.ts`).
 
 Server Component gọi thẳng backend (server-to-server, không vướng CORS) qua
 `lib/hotels/server.ts`, `lib/media/server.ts`.
+
+## Kiểm thử
+
+Unit test (Vitest) phủ phần logic thuần: hình học và điều hướng của tour 360°, editor tour, trạng thái màn thanh toán,
+tính giá và giảm giá, ngày còn trống, proxy và cách đọc lỗi API. Chưa có test giao diện hay end-to-end.
+
+## Trạng thái
+
+Dự án đang phát triển. Việc đang và sắp làm:
+
+- **Bán theo loại phòng:** khách chọn loại phòng và số lượng, hệ thống tự xếp phòng còn trống. Backend đang chuyển
+  trước, frontend nối theo sau. Tour 360° sẽ dùng chung nội thất theo loại phòng, riêng hướng nhìn theo từng phòng.
+- **Báo ngay khi nhận tiền QR:** backend nhận webhook của SePay, nhưng trang QR chưa tự chuyển sang màn thành công ngay
+  lúc tiền về.
+- **Nhân viên và vai trò theo khách sạn** trên `/partner`.
+
+## Tài liệu
+
+| File | Nội dung |
+|---|---|
+| [PRODUCT.md](docs/PRODUCT.md) | Người dùng, mục tiêu và giới hạn của sản phẩm |
+| [DESIGN.md](docs/DESIGN.md) | Hệ thống thiết kế |
+| [TOUR_360_NAVIGATION.md](docs/TOUR_360_NAVIGATION.md) | Cách khách di chuyển trong tour 360° |
+| [TOUR_360_EDITOR.md](docs/TOUR_360_EDITOR.md) | Hướng dẫn dùng editor tour |
+| [GUEST_BOOKING_API.md](docs/GUEST_BOOKING_API.md) | API đặt phòng cho khách vãng lai |
+| [DISCOUNT_API.md](docs/DISCOUNT_API.md) | API giảm giá |
+| [ROOM_TYPE_API.md](docs/ROOM_TYPE_API.md) | API loại phòng hiện dùng |
