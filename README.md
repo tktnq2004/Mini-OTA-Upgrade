@@ -1,7 +1,7 @@
 # Trạm OTA
 
-> Hotel booking platform for Vietnam: walk through a hotel in a Street View-style 360° tour, search on a map,
-> then book and pay by bank QR or card. Built by a team of two. This repo is the Next.js frontend; the Spring Boot
+> Hotel booking platform for Vietnam where guests walk through a hotel online before they pay: 360° tour, map search,
+> multi-room booking, bank QR or card payment. Built by a team of two. This repo is the Next.js frontend; the Spring Boot
 > API lives in [Mini-OTA](https://github.com/kyss18/Mini-OTA). Portfolio project, seeded data, still in development.
 
 Trang đặt phòng khách sạn ở Việt Nam. Khách tìm theo địa điểm hoặc trên bản đồ, đi dạo trong khách sạn bằng tour
@@ -16,7 +16,9 @@ Trang đặt phòng khách sạn ở Việt Nam. Khách tìm theo địa điểm
 
 - **Tour 360° kiểu Street View** (Three.js): bấm lên sàn để đi tới, bấm vào cửa để vào phòng. Khi đi, shader trượt
   ảnh panorama này sang ảnh kế tiếp theo camera và giữ nguyên hướng nhìn. Xem giá và đặt phòng ngay trong tour.
-- **Tìm khách sạn** theo địa điểm hoặc trên bản đồ (MapLibre + MapTiler).
+- **Tìm khách sạn** theo địa điểm hoặc trên bản đồ (MapLibre + MapTiler), so giá ngay trên bản đồ. Dữ liệu mẫu có 500
+  khách sạn ở đủ 34 tỉnh thành.
+- **Đặt nhiều phòng một lần:** tự áp giảm giá tốt nhất cho từng đêm, chặn ngày đã có người đặt.
 - **Đặt phòng không cần tài khoản:** xác thực bằng mã OTP gửi qua email. Cũng đăng nhập được bằng mật khẩu hoặc Google.
 - **Thanh toán** thẻ qua Stripe hoặc chuyển khoản QR qua SePay, có đếm ngược thời gian giữ phòng.
 - Lịch sử đặt phòng, danh sách yêu thích, tiếng Việt / tiếng Anh, giao diện sáng / tối, dùng được trên điện thoại.
@@ -163,7 +165,7 @@ Server Component gọi thẳng backend (server-to-server, không vướng CORS) 
 
 ## Kiểm thử
 
-Unit test (Vitest) phủ phần logic thuần: hình học và điều hướng của tour 360°, editor tour, trạng thái màn thanh toán,
+98 unit test (Vitest) phủ phần logic thuần: hình học và điều hướng của tour 360°, editor tour, trạng thái màn thanh toán,
 tính giá và giảm giá, ngày còn trống, proxy và cách đọc lỗi API. Chưa có test giao diện hay end-to-end.
 
 ## Trạng thái
